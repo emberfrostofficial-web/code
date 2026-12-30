@@ -2708,7 +2708,8 @@ function rockMaterial(T,library,kind){
  float vein=p.y+.058*p.x+.083*p.z+8.*mid+2.7*fine+21.*large;
  float seams=terrainNoise(vec2(vein*.37,p.z*.012+p.x*.018));
  float beds=terrainNoise(vec2(vein*.096,p.z*.005-p.x*.004));
- float highBands=(.5+.5*sin(vein*4.3+5.*fine))*(1.-smoothstep(120.,540.,eyeD));
+ float bandPhase=vein*4.3+5.*fine;
+ float highBands=.5+.5*sin(bandPhase)*(1.-smoothstep(.6,3.,fwidth(bandPhase)));
  float cliff=1.-smoothstep(.41,.96,abs(n.y));
  float tor=terrainNoise(vec2(p.x+p.z*.69,p.y*.31)*.17+vec2(fine*1.6,mid));
  float roughBand=clamp(.65+seams*.48+beds*.29+.08*highBands-.29*tor,.5,1.3);
@@ -2721,7 +2722,17 @@ function rockMaterial(T,library,kind){
  vec3 gravel=triplet(texRc,uvw/6.1,w);
  iron=mix(iron,gravel*mix(vec3(1.05,.61,.41),vec3(3.13,2.1,1.41),seamBand),.13+.63*dustMask);
  iron*=.68+.54*scree+.19*seamBand;
- grad+=bumps(texRn,uvw/9.7,w)*(.43+.28*cliff);
+ // Exposed rock breaks into shelves. Keep grains on upward-facing ledges.
+ float notch=abs(seams-.47+.16*(tor-.5));
+ float crevice=(1.-smoothstep(.005,.055+min(.12,fwidth(notch)),notch))*cliff;
+ float coverage=cliff*(1.-smoothstep(125.,450.,eyeD));
+ float crust=smoothstep(.35,.76,tor*.41+fine*.34+seams*.25);
+ vec3 ledgeTint=mix(vec3(.82,.86,.92),vec3(1.11,1.08,1.02),crust);
+ diffuseColor.rgb*=mix(vec3(1.),ledgeTint*(1.-.36*crevice),coverage);
+ iron*=1.-.28*crevice*coverage;
+ packedRG.g=mix(packedRG.g,clamp(.65+.25*crust+.09*crevice,.5,.98),coverage*.69);
+ grad+=bumps(texRn,uvw/9.7,w)*(.22+.43*cliff);
+ grad+=vec3(0.,1.,0.)*clamp((seams-.48)*.81,-.26,.24)*coverage;
  vec3 eroded=mix(vec3(.71,.64,.59),vec3(1.36,1.33,1.28),smoothstep(.34,.8,tor*.48+seams*.31+scree*.21));
  diffuseColor.rgb*=mix(vec3(1.),eroded,.21+.69*cliff);
  iron+=vec3(.087,.054,.03)*smoothstep(.69,.93,seams+.13*tor)*(.49+beds);
@@ -2853,16 +2864,34 @@ async function addModels(T,scene,loader,instances,lib){
   const wall=new T.Color([0xefcc9b,0xffe6c6,0xc1ac99,0xf5ebce,0xdeb489][pick])
   nearby.push({x,y,z,matrix,tint,roof,wall,near:dist*dist,hi:groups[key],lo:groups[key+'Far'],cabin:key==='cabin'})
  }
+ // Third LOD for cabins. Share a gabled silhouette across distant villages.
+ const simple=groups.village={objects:[],n:0}
+ const shape=new T.Shape()
+ shape.moveTo(-4.12,-.1);shape.lineTo(4.12,-.1);shape.lineTo(4.12,4.6);shape.lineTo(0,8.15);shape.lineTo(-4.12,4.6);shape.closePath()
+ const hull=new T.ExtrudeGeometry(shape,{depth:11.4,bevelEnabled:false}).translate(0,0,-6.57)
+ const colors=[],v=hull.attributes.position,n=hull.attributes.normal
+ for(let i=0;i<v.count;i++){
+   let c=n.getY(i)>.45?.31:.86
+   if(Math.abs(n.getZ(i))>.95&&v.getY(i)<1)c*=.56
+   colors.push(c,c*.95,c*.88)
+ }
+ hull.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ const village=new T.InstancedMesh(hull,new T.MeshLambertMaterial({vertexColors:true}),counts.cabin||1)
+ village.name='villageFar';village.userData.part=9;village.frustumCulled=false;village.count=0;scene.add(village);simple.objects.push(village)
  const old=new T.Vector3(1e6,0,0)
  let prevMap
  return function(p,panorama){
-  if(old.distanceToSquared(p)<16&&panorama===prevMap)return
+  if(old.distanceToSquared(p)<16&&panorama===prevMap){
+   for(const g of Object.values(groups))for(let m of g.objects)m.visible=g.n>0
+   return
+  }
   prevMap=panorama;old.copy(p)
   for(const g of Object.values(groups))g.n=0
   for(const obj of nearby){
    const dist=(obj.x-p.x)**2+(obj.y-p.y)**2+(obj.z-p.z)**2
    if(!panorama&&dist>(obj.cabin?2050:1510)**2)continue
-   const g=dist<obj.near?obj.hi:obj.lo
+   if(obj.cabin)obj.distant=dist>(obj.distant?405:455)**2
+   const g=obj.distant?simple:dist<obj.near?obj.hi:obj.lo
    for(let m of g.objects){
     m.setMatrixAt(g.n,obj.matrix)
     m.setColorAt(g.n,m.userData.part===12?obj.roof:m.userData.part===9?obj.wall:obj.tint)
@@ -4332,7 +4361,15 @@ const group=p=>{let m=new T.Group();p.add(m);return m}
   }
   let geo=new T.BufferGeometry()
   for(let [key,data] of [['position',arr],['normal',norm],['color',col]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
-  g.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.63})))
+  // Bake a subtle underside tint into fixed local colours.
+   if(arr.length>0){
+     const tone=geo.attributes.color
+     for(let i=0;i<tone.count;i++){
+       let occ=Math.max(0,-norm[i*3+1])
+       tone.setXYZ(i,tone.getX(i)*(1-.16*occ),tone.getY(i)*(1-.14*occ),tone.getZ(i)*(1-.09*occ))
+     }
+   }
+   g.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.63})))
  }
  const cockpit=group(cam),bars=group(cockpit)
  // Swept bars with hydraulic cables, trigger, grips and full finger gloves.
@@ -4515,6 +4552,15 @@ const group=p=>{let m=new T.Group();p.add(m);return m}
   shaft.position.set(.124*k,.36,1.06);shaft.rotation.x=PI/2;nitro.add(shaft)
  }
  const arrow=V(0,1,0),mat4=new T.Matrix4()
+ const proxy=group(rider)
+ for(let z of [-.68,.68]){
+ const ring=new T.Mesh(new T.TorusGeometry(.355,.054,5,12),new T.MeshBasicMaterial({color:0x151928}))
+ ring.rotation.y=Math.PI/2;ring.position.set(0,.37,z);proxy.add(ring)}
+ rod(proxy,V(0,.4,.65),V(0,.85,-.54),.085,color)
+ rod(proxy,V(0,1.05,.14),V(0,1.42,-.33),.23,color)
+ rod(proxy,V(0,.39,.07),V(0,1.02,.16),.15,0x222033)
+ ball(proxy,0,1.58,-.38,.19,.19,.22,color)
+ fuse(proxy);proxy.visible=false
  function pose(q,dist,local=false){
   rider.visible=true
   rider.position.copy(q.ground);rider.position.y+=q.h+.028
@@ -4541,18 +4587,21 @@ const group=p=>{let m=new T.Group();p.add(m);return m}
   const crouch=q.air?0:cl(.25*q.v/32+q.land*.6+shock*2.7+.25*q.dive,0,1)
   const lean=q.bank||0,throwSide=(q.fallSide||1)*ache
   const phase=q.crank||0
-  const rock=q.air?0:sin(phase)*.016*cl(q.cadence/7,0,1)
+  const pedalEffort=q.air||q.fall?0:cl(q.cadence/7,0,1)
+  const rock=sin(phase)*.024*pedalEffort
+  const hips=.012*cos(phase*2)*pedalEffort+.007*sin(q.time*3.7)*(1-reach)
+  const brace=q.air?0:cl(.42*q.land+1.6*shock,0,.32)
   torso.rotation.x=-.65*superman+.47*open-.23*crouch-.32*ache
-  torso.rotation.z=lean*.45+.32*throwSide
+  torso.rotation.z=lean*.45+.32*throwSide+rock*.73
   torso.rotation.y=rock*1.9+.15*throwSide
   wheels[0].position.y=.363+shock
   wheels[0].position.z=-.59+shock*.37
   sliding.position.set(0,shock,shock*.37)
   wheels[1].position.y=.363+shock
   swing.rotation.x=-shock*1.89;swing.position.set(0,-.07*shock,.71*shock)
-  badge.visible=frontTag.visible=dist<35
+  proxy.visible=!local&&!q.air&&!q.fall&&dist>(proxy.visible?44:49);pivot.visible=!proxy.visible;badge.visible=frontTag.visible=dist<35
   const chestOrigin=V(0,1.3,-.15)
-  torso.position.set(rock+.24*throwSide+.09*lean,1.30+.1*superman+.19*open+.16*whipOut-.15*crouch-.25*ache,-.15+.24*superman+.19*open+.1*q.dive+.055*crouch+.1*ache)
+  torso.position.set(rock+.24*throwSide+.09*lean,1.30+hips-.068*brace+.1*superman+.19*open+.16*whipOut-.15*crouch-.25*ache,-.15+.24*superman+.19*open+.1*q.dive+.055*crouch+.1*ache)
   torso.position.sub(chestOrigin.applyQuaternion(torso.quaternion))
   function joint(m,p,q){
    m.position.copy(p).lerp(q,.5);m.scale.y=p.distanceTo(q)
@@ -4563,7 +4612,7 @@ const group=p=>{let m=new T.Group();p.add(m);return m}
    let hand=V(.326*k,1.021,-.359).lerp(V(.819*k,1.72,-.028),open)
    if(ache&&k===q.fallSide)hand.lerp(V(.65*k,.8,-.25),ache)
    let mid=shoulder.clone().lerp(hand,.48)
-   let elbow=mid.addScaledVector(V(.52*k,-.25,1).normalize(),Math.sqrt(max(.002,.338**2-shoulder.distanceToSquared(hand)*.25)))
+   let elbow=mid.addScaledVector(V((.52+brace)*k,-.25,1).normalize(),Math.sqrt(max(.002,.338**2-shoulder.distanceToSquared(hand)*.25)))
    joint(upper,shoulder,elbow);joint(lower,elbow,hand)
    glove.position.copy(hand);glove.rotation.z=open*k*1.35
   }
@@ -4719,7 +4768,7 @@ const group=p=>{let m=new T.Group();p.add(m);return m}
   strata.visible=below||H<2800||drone
   for(let m of strata.children){
    let i=m.userData.index,st=deepEdges[i].depth
-   m.visible=drone?(below?st>1:st<3):(!below?st<=2:abs(i-edge.section)<=3)
+   m.visible=drone?(below?st>1:st<3):(!below?st<=2&&(edge.depth||m.geometry.boundingSphere.distanceToPoint(rig.position)<(st===1?950:480)):abs(i-edge.section)<=3)
    if(drone&&below&&lines.visible&&/_Wall|_Basalt|_Obsidian|_Magma|_Glass/.test(m.name))m.visible=false
   }
   if(drone){
@@ -4981,14 +5030,15 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
  }
 
 // Geometry and collision use the same per-plank failure time.
- const breakables=group(scene),bridgeParts=[]
+ const breakables=new T.Group(),bridgeParts=[]
  const goldPaint=new T.MeshBasicMaterial({color:0xff9f22})
  const warm=new T.MeshBasicMaterial({color:0xf83317})
  const iron=new T.MeshStandardMaterial({color:0x293d45,metalness:.1,roughness:.7})
  const plankWood=library.get('planks').clone()
  plankWood.vertexColors=false;plankWood.color.setRGB(1.63,1.04,.67)
+ const bridgeUnit=new T.BoxGeometry(1,1,1)
  function block(parent,m,w,h,d,x,y,z){
-  const ob=new T.Mesh(new T.BoxGeometry(w,h,d),m);ob.position.set(x,y,z);parent.add(ob);return ob
+  const ob=new T.Mesh(bridgeUnit,m);ob.position.set(x,y,z);ob.scale.set(w,h,d);parent.add(ob);return ob
  }
  for(const span of raceDay.spans){
   const e=span.e,frame=group(breakables),boards=[],marks=[]
@@ -5023,12 +5073,24 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
     block(symbol,iron,.083,.086,.028,0,-.16,.055)
    }
   }
-  bridgeParts.push({frame,span,boards,marks})
+  const batches=new Map()
+  for(const mat of [plankWood,iron,goldPaint,warm]){
+   const mesh=new T.InstancedMesh(bridgeUnit,mat,mat===plankWood?16:64)
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   mesh.visible=false;mesh.name='Ponte / '+span.e.id
+   scene.add(mesh);batches.set(mat,mesh)
+  }
+  bridgeParts.push({frame,span,boards,marks,batches,previous:null})
  }
  function drawBridges(){
-  for(let {frame,span,boards,marks} of bridgeParts){
+  for(const entry of bridgeParts){
+   const {frame,span,boards,marks,batches}=entry
    let p=net.point(span.e,span.a)
    frame.visible=rig.position.distanceToSquared(p)<450*450
+   const state=!frame.visible?'hidden':!span.active?'static':span.age>4?'fallen':span.age
+   if(state===entry.previous)continue
+   entry.previous=state
+   for(const mesh of batches.values()){mesh.count=0;mesh.visible=false}
    if(!frame.visible)continue
    const pulse=span.active&&span.age<2.1&&sin(span.age*28)>-.38
    for(let j=0;j<marks.length;j++){
@@ -5041,6 +5103,16 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
     plank.visible=t<2.6
     plank.position.set(.56*q*q*sin(23*i),-7.9*q*q+.026*sin(t*53+i)*b,q*q*.46*cos(i*7))
     plank.rotation.set(q*(3+1.6*cos(i*12)),q*sin(i*7),q*2.7*sin(i*17)+b*.051*sin(t*27+i))
+   }
+   // Keep the hierarchy for the collapse, upload only visible pieces.
+   frame.updateMatrixWorld(true)
+   frame.traverseVisible(o=>{
+    if(!o.isMesh)return
+    const batch=batches.get(o.material)
+    batch.setMatrixAt(batch.count++,o.matrixWorld)
+   })
+   for(const mesh of batches.values())if(mesh.count){
+    mesh.visible=true;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere()
    }
   }
   function clampPulse(t){return t<0&&t>-.62?1:0}
@@ -6352,7 +6424,7 @@ function frozenTrack(source){
  const m=new T.CanvasTexture(c);m.wrapS=m.wrapT=T.RepeatWrapping;m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;m.repeat.y=.52
  let mat=new T.MeshStandardMaterial({map:m,roughness:.19,metalness:.18,side:T.DoubleSide,normalMap:source.normalMap,normalScale:new T.Vector2(.29,.29),emissive:0x083754,emissiveIntensity:.67})
  mat.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=vec3(.39,.8,1.)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.)*.52;\n#include <opaque_fragment>')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'vec3 icyRay=reflect(-normalize(vViewPosition),normal); outgoingLight+=vec3(.48,.75,.93)*(.08+.21*smoothstep(.71,.97,icyRay.y))*smoothstep(.2,.8,1.-abs(dot(normal,normalize(vViewPosition)))); outgoingLight+=vec3(.39,.8,1.)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.)*.52;\n#include <opaque_fragment>')
  }
  return mat
 }
@@ -6407,6 +6479,17 @@ function popsicles(){
 // Track ribbons are sampled from the exact surfaces used by the wheels.
 function runway(parent,e,base,edge){
  const pos=[],rgb=[],uv=[],indices=[],surf=[],iceFaces=[],hull=[],wood=library.get('planks').clone()
+ wood.onBeforeCompile=sh=>{
+ sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
+ #include <map_fragment>
+ vec2 grainUV=vMapUv*vec2(36.,2.8);
+ float ring=grainUV.x+.23*sin(grainUV.y+.45*sin(grainUV.x))+.09*sin(grainUV.y*2.7);
+ float detail=1.-smoothstep(.15,.55,fwidth(ring));
+ float scratch=pow(abs(sin(ring*3.14)),24.)*smoothstep(.55,.96,sin(grainUV.y*1.6+floor(grainUV.x)*7.));
+ diffuseColor.rgb*=mix(1.,.98+.055*sin(ring*6.28)+.15*scratch,detail);
+ diffuseColor.rgb*=1.-.19*smoothstep(.33,.5,abs(vMapUv.x-.5));
+ `)
+ }
  wood.vertexColors=true;wood.color.setScalar(1.38);wood.side=T.DoubleSide
  const faces=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.7})
  const line=(t,x,h)=>net.sideAt(e,t,x,h)
@@ -6417,7 +6500,7 @@ function runway(parent,e,base,edge){
   layer.push(n,n+1,n+2,n,n+2,n+3)
   uv.push(0,(t||0)/4,1,(t||0)/4,1,(u||0)/4,0,(u||0)/4)
  }
- const cuts=new Set([0,e.length])
+ const cuts=new Set([0,e.length,...(e.home?e.ends:[])])
  for(let i=1.1;i<e.length;i+=1.1)cuts.add(i)
  for(let r of e.ramps){cuts.add(r.d);cuts.add(r.d+r.gap)}
  let prev=0
@@ -6432,7 +6515,7 @@ function runway(parent,e,base,edge){
   for(let k of [-1,1]){
    let x=w*k
    square(a(x),b(x),b(x,-.47),a(x,-.47),edge)
-   let paint=e.home&&d>=e.ends[5]?(d<e.ends[6]?[0xff375f,0x04cadc,0xffcf18,0x814bfd][Math.floor(t/4)%4]:0xffad27):e.home&&d>=e.ends[3]&&d<e.ends[4]?Math.floor(d/2)%6===1?0xf9fcff:0x0375ce:mark?0xffbe40:Math.floor(d/2)%6===1?0xfff9d1:edge
+   let paint=e.home&&d>=e.ends[5]?(d<e.ends[6]?[0xff375f,0x04cadc,0xffcf18,0x814bfd][Math.floor(t/4)%4]:0xffad27):e.home&&t>=e.ends[3]&&t<e.ends[4]?Math.floor(d/2)%6===1?0xf9fcff:0x0375ce:mark?0xffbe40:Math.floor(d/2)%6===1?0xfff9d1:edge
    square(a(x,.035),b(x,.035),b(x*.882,.035),a(x*.882,.035),paint)
    square(a(x*.864,.04),b(x*.864,.04),b(x*.841,.04),a(x*.841,.04),0xfff5dc)
    if(mark&&Math.floor(t/1.1)%3===1)square(a(k*1.35,.052),a(k*1.35,.052).lerp(b(k*1.35,.052),.47),b(0,.052),a(0,.052).lerp(b(0,.052),.53),0xfffbda)
@@ -6441,6 +6524,25 @@ function runway(parent,e,base,edge){
  const geo=new T.BufferGeometry()
  for(let [key,data,n] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geo.setAttribute(key,new T.Float32BufferAttribute(data,n))
  geo.setIndex(surf.concat(hull,iceFaces));geo.computeVertexNormals()
+ if(e.home){
+   const parts=new Map(),layers=[surf,hull,iceFaces]
+   for(let j=0;j<3;j++)for(let i=0;i<layers[j].length;i+=6){
+     const layer=layers[j],key=Math.floor((-4000-pos[layer[i]*3+2])/230)
+     if(!parts.has(key))parts.set(key,[[],[],[]])
+     const dest=parts.get(key)[j];for(let k=0;k<6;k++)dest.push(layer[i+k])
+   }
+   const ice=frozenTrack(library.get('ice')||wood)
+   for(const [key,sets] of parts){
+     const chunk=new T.BufferGeometry(),indices=[]
+     for(const [a,attr] of Object.entries(geo.attributes))chunk.setAttribute(a,attr)
+     const box=new T.Box3(),point=V()
+     sets.forEach((list,j)=>{if(list.length)chunk.addGroup(indices.length,list.length,j)
+       for(let id of list){indices.push(id);box.expandByPoint(point.fromBufferAttribute(geo.attributes.position,id))}})
+     chunk.setIndex(indices);chunk.boundingBox=box;chunk.boundingSphere=box.getBoundingSphere(new T.Sphere())
+     const segment=new T.Mesh(chunk,[wood,faces,ice]);segment.name='Casa / '+key;segment.userData.roomKey=key;parent.add(segment)
+   }
+   return
+ }
  geo.addGroup(0,surf.length,0);geo.addGroup(surf.length,hull.length,1)
  const iceMat=frozenTrack(library.get('ice')||wood)
   if(iceFaces.length)geo.addGroup(surf.length+hull.length,iceFaces.length,2)
@@ -6666,6 +6768,7 @@ function homeHint(q){
  if(q.d>=q.e.ends[5])return dreamTip(q)
  if(q.air?.soap)return 'Rimbalzo!   ·   Prova un trick'
  if(!q.soap&&q.d>=434&&q.d<487)return q.d<=451?'Preparati sulla bolla':(xr.isPresenting?'Grilletto':touch?'↥':'Spazio')+'  ·  Rimbalza!'
+ if(!q.fed&&q.d>q.e.paw-51&&q.d<q.e.paw)return '←  Zampa!  Tieni la sinistra o salta'
  const secondary=z>=580&&z<1260&&/^(Sorpasso|Contatto|Duello)/.test(q.toast)
  if(!secondary&&q.toastTime&&q.toast)return q.toast
  if(z<35)return 'Sei minuscolo!  ·  Prendi le stelle'
@@ -6677,6 +6780,7 @@ function homeHint(q){
 function homeFrame(){
  const inside=!!s.e.home&&!drone,t=s.time
  dollHouse.visible=inside
+ if(inside)for(const m of dollHouse.children)if(m.userData.roomKey!=null)m.visible=Math.abs(-4000-s.ground.z-(m.userData.roomKey+.5)*230)<620
  entryHouse.visible=!inside&&(drone||s.e.id<9)&&rig.position.distanceTo(entryHouse.position)<540
  extra.visible=!inside
  if(!inside)return
@@ -6688,7 +6792,7 @@ function homeFrame(){
   g.visible=!(s.stars&(1<<n))&&!(n===4&&s.air?.soap&&s.h>=4.2);g.rotation.y=.69*sin(t*3+n);g.rotation.z=.12*cos(t*4+n)
  }
  for(let [i,m] of bubbleBath.entries()){
-  m.visible=s.d>260
+  m.visible=s.d>230&&s.d<720;if(!m.visible)continue
   m.position.set((i%2?1:-1)*(13+27*(.5+.5*sin(i*2.7+t*.2))),3.5+(t*3.3+i*8.46)%38,-372-(i*11.3)%141)
  }
  for(let j=1;j<3;j++){toys[j].position.y=(j===1?14:10)+.91*sin(t*2+j);toys[j].rotation.z=.085*cos(t+j)}
@@ -7300,6 +7404,22 @@ const pounceArt=(()=>{
  for(let j=0;j<5;j++)rect(warn,1.18,.075,2.82+j*3,3.8,.046,1.08,0xff4821)
  for(let j=0;j<3;j++)rect(warn,-1.93,.08,4+j*5,1.76,.05,2.9,0x02ee89)
  fuse(warn);fuse(den)
+ const arrow5=signBoard(warn,'←  SINISTRA',5.7,1.35,'#ebffda','#006557')
+ arrow5.position.set(-2.8,4.65,7)
+ const footCanvas=document.createElement('canvas');footCanvas.width=footCanvas.height=128
+ const fc=footCanvas.getContext('2d'),fade5=fc.createRadialGradient(64,64,1,64,64,64)
+ fade5.addColorStop(0,'#241322');fade5.addColorStop(1,'#24132200');fc.fillStyle=fade5;fc.fillRect(0,0,128,128)
+ const contact=new T.Mesh(new T.PlaneGeometry(10,11),new T.MeshBasicMaterial({map:new T.CanvasTexture(footCanvas),transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}))
+ contact.rotation.x=-PI/2;contact.position.set(1,.125,0);warn.add(contact)
+ for(const node of [head,body,paw,tail,limb])for(const mesh of node.children)if(mesh.isMesh){
+ mesh.material.roughness=.91
+ mesh.material.onBeforeCompile=sh=>{
+ sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+ float fluff=pow(1.-abs(clamp(dot(normal,normalize(vViewPosition)),-1.,1.)),3.);
+ outgoingLight+=fluff*(diffuseColor.rgb+.16)*vec3(.32,.23,.14);
+ #include <opaque_fragment>`)
+ }}
+
  // Fridge, insulated frame, open door and racks.
  const fridge=group(room),ice=0x96def8,navy=0x174e76
  for(let k of [-1,1]){
@@ -7341,6 +7461,7 @@ const pounceArt=(()=>{
  }
  fuse(fridge)
  const mistFrame=popsicles(),rinse=washRace()
+ const smoothstepGem=d=>{const a=cl(d/6,0,1);return a*a*(3-2*a)}
  const gems=home.ice.map((d,i)=>{
   let g=group(dollHouse)
   g.position.copy(net.sideAt(home,d,i===1?1.42:-1.42,1.68))
@@ -7398,21 +7519,24 @@ const pounceArt=(()=>{
  return function(){
   if(!s.e.home||!dollHouse.visible)return
   let z=-s.ground.z-4000,t=s.time,near=z>490&&z<790
-  fish.visible=!s.fed&&s.d<home.fish+1
+  fish.visible=!s.fed&&s.d<home.fish+1;fish.scale.setScalar(smoothstepGem(home.fish+1-s.d))
   fish.rotation.y=sin(t*3)*.52;fish.rotation.z=.13*cos(t*6)
   love.visible=s.fed&&z<769;love.position.set(-5.4,22+1.34*sin(t*4),-708)
   love.scale.setScalar(3.2+.63*cos(t*5))
-  warn.visible=!s.fed
+  warn.visible=!s.fed&&s.d<home.paw+11;arrow5.visible=s.d>home.paw-53&&s.d<home.paw-14
   mistFrame(z,t);rinse(z,t)
+  for(const g of [body,head,tail,paw,limb])g.visible=z>260&&z<1010
+  fridge.visible=z>440&&z<1330
+  washer.visible=z>735&&z<1610
   head.rotation.set(.23+.04*sin(t*3),cl(-.14-19/max(17,774-z),-1.04,-.23),.11*sin(t*2))
   head.position.y=25.8+.81*cos(t*3)+(s.fed?1.9*sin(t*7):0)
   for(let g of eyes)g.scale.y=1-.96*Math.pow(max(0,cos(t*1.9)),96)
   tail.rotation.z=.27*sin(t*2.2)
   const reach=cl((35-abs(home.paw-s.d))/26,0,1),r=s.fed?0:reach*reach*(3-2*reach)
-  paw.position.set(11.5-13.84*r,7-1.42*r,-711)
+  contact.material.opacity=.58*r; paw.position.set(11.5-13.84*r,7-1.42*r,-711)
   let origin=V(29,8,-738),dir=paw.position.clone().sub(origin)
   limb.position.copy(origin);limb.scale.x=dir.length();limb.quaternion.setFromUnitVectors(V(1,0,0),dir.normalize())
-  for(let [i,g] of gems.entries()){g.visible=s.d<home.ice[i];g.rotation.y=t*3+i;g.rotation.x=.22*sin(t*3)}
+  for(let [i,g] of gems.entries()){const remain=home.ice[i]-s.d;g.visible=remain>0&&remain<290;g.scale.setScalar(.78*smoothstepGem(remain));g.rotation.y=t*3+i;g.rotation.x=.22*sin(t*3)}
   drum.rotation.z=t*.86;drum.visible=z>810&&z<1320
   flakes.visible=z>560&&z<1045;suds.visible=z>=993&&z<1320
   if(z>560){
@@ -7439,6 +7563,7 @@ const pounceArt=(()=>{
   }
  }
 })()
+
 
 function mondayUTC(date=Date.now()){
  const d=new Date(date)
@@ -8974,7 +9099,7 @@ function buildApex(){
   shark.position.set(11.7-5.5*jump+9*dip,-10+16*jump-8.3*dip,1+3*jump)
   shark.rotation.set(-.69+.67*jump+.55*dip,-.55-.42*dip,.24*sin(t*4),'YXZ')
   jaw.rotation.x=.22+.47*jump-.7*dip+.063*cos(t*9)
-  tail.rotation.y=.54*sin(t*5)
+  tail.rotation.y=.48*sin(t*5-.63)+.12*sin(t*10-.82);shark.rotation.y+=.087*sin(t*5)
   for(let i=0;i<134;i++){
    const u=(i*.618+t*.89)%1,a=i*43.2,x=3.65+u*5.4
    tmp.position.set(6+x*cos(a),.02+(6+6*cos(i)*cos(i))*jump*4*u*(1-u),9+x*sin(a))
@@ -9045,8 +9170,8 @@ function buildDrake(){
   let swoop=cl((184-r)/105,0,1),escape=cl((30-r)/62,0,1)
   beast.position.set(k*(36-23*swoop+21*escape),29-18*swoop+23*escape+sin(t*3)*1.25,-22+17*swoop)
   beast.rotation.set(.13,-k*.51,k*.045*sin(t*2),'YXZ')
-  skull.rotation.x=.19+.13*swoop
-  for(let {arm,k} of wings)arm.rotation.z=k*(.31*sin(t*4.2)-.08)
+  skull.rotation.x=.19+.13*swoop+.039*sin(t*4.2-.7);skull.rotation.y=.053*sin(t*2.1)
+  for(let {arm,k} of wings)arm.rotation.z=k*(.34*sin(t*4.2)+.066*sin(t*8.4+.68)-.08)
   const nozzle=V(0,-1.5,6.37).applyEuler(skull.rotation).add(skull.position).applyEuler(beast.rotation).add(beast.position)
   const target=V(1.84*k,.48,0)
   flame.visible=flameCore.visible=breath.visible=r<105&&r>-8
@@ -9191,7 +9316,9 @@ function engineUI(){
 }
 
 function createMXPipeline(renderer,hdr){
- const sunDirection=stellar,sceneTarget=()=>new T.WebGLRenderTarget(1,1,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true})
+ const glAA=renderer.getContext()
+ const msaa=glAA.getInternalformatParameter(glAA.RENDERBUFFER,hdr?glAA.RGBA16F:glAA.RGBA8,glAA.SAMPLES)
+ const sunDirection=stellar,sceneTarget=()=>new T.WebGLRenderTarget(1,1,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true,samples:msaa?.some(x=>x>=2)?2:0})
  
 
 
@@ -9229,7 +9356,7 @@ function aerialLight(sceneColor,material,type){
     // prevents sky and distant surfaces bleeding across a foreground edge.
     vec3 indirect(vec3 p,vec3 n){
       vec2 axis=vec2(1.,0.);
-      vec3 incoming=vec3(0.);
+      vec3 incoming=vec3(0.); float occ=0.;
       vec2 radius=min(vec2(.12),vec2(.51)/vec2(invProjection[0][0],invProjection[1][1])/max(1.,-p.z));
       for(int j=0;j<8;j++){
         vec2 uv=v+axis*radius*(.37+.29*float(j));
@@ -9240,10 +9367,10 @@ function aerialLight(sceneColor,material,type){
         float sq=dot(delta,delta);
         float cosTheta=max(0.,dot(n,delta)*inversesqrt(sq+.006)-.025);
         vec3 color=min(vec3(1.45),texture2D(radiance,uv).rgb);
-        incoming+=color*cosTheta*(1.-smoothstep(3.,16.,sq))/(1.+.42*sq);
+        occ+=cosTheta*(1.-smoothstep(.08,2.4,sq));incoming+=color*cosTheta*(1.-smoothstep(3.,16.,sq))/(1.+.42*sq);
       }
       vec3 receiver=min(texture2D(radiance,v).rgb,vec3(.66));
-      return min(vec3(.073),incoming*(.037+.23*receiver))*(1.-smoothstep(17.,39.,-p.z));
+      return (min(vec3(.079),incoming*(.032+.21*receiver))-receiver*min(.24,occ*.131))*(1.-smoothstep(17.,39.,-p.z));
     }
     void main(){
       vec4 view=invProjection*vec4(v*2.-1.,texture2D(depthMap,v).r*2.-1.,1.);
@@ -9340,7 +9467,7 @@ function aerialLight(sceneColor,material,type){
   }
   return {
     texture:target.texture,draw,
-    size(w,h){target.setSize(Math.ceil(w/4),Math.ceil(h/4))},
+    size(w,h){target.setSize(Math.ceil(w/3),Math.ceil(h/3))},
     dispose(){fog.dispose();target.dispose()}
   }
 }
@@ -9432,7 +9559,7 @@ function bloom(renderer,hdr){
         }
         c/=sum;
       }
-      vec4 air=morning>.5?airAt(distanceEye):texture2D(mist,v);
+      vec4 air=(morning>.5||distanceEye<33.)?airAt(distanceEye):texture2D(mist,v);
       float limit=.0024*distanceEye+morning*.34*smoothstep(6.,61.,distanceEye);
       float fade=smoothstep(.8,7.,distanceEye)*min(1.,limit/max(.0001,air.a));
       c=c*(1.-air.a*fade)+air.rgb*fade;
@@ -9700,6 +9827,8 @@ for(const model of [display,...bots.map(b=>b.model)]){
 for(const m of brush.children){m.updateMatrix();m.matrixAutoUpdate=false;m.receiveShadow=true}
 // Skip invisible terrain outside the alpine transition. Drone always gets the full scene.
 const mxTiles=world.children.filter(m=>m.isMesh&&m.userData.ground)
+const localDecor=world.children.filter(m=>m.isMesh&&/^(Portali|Massi|Brughiera|Guglia) \/ /.test(m.name))
+for(const m of localDecor)if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere()
 sky.renderOrder=90;tripSky.renderOrder=90
 const mxShadow=mxLight.shadow
 renderer.shadowMap.type=T.PCFShadowMap
@@ -9718,6 +9847,10 @@ function mxRender(t){
  const shade=high&&landscape&&!drone
  mxFade.value=landscape&&!drone?1:0
  mxField(landscape&&!drone,high)
+ if(landscape)for(const m of localDecor){
+   const dist=m.geometry.boundingSphere.distanceToPoint(rig.position)
+   m.visible=drone||dist<(m.name.startsWith('Portali')?1050:2150)
+ }
  if(landscape)for(const m of mxTiles)m.visible=drone||m.geometry.boundingSphere.distanceToPoint(rig.position)<2865
  const [v0,v1]=mxCfg.camera.blurSpeed
  const weather=drone?0:max(weatherNow.cover,weatherNow.night)
@@ -9777,7 +9910,7 @@ function mxRender(t){
   $('pins').hidden=!active
   for(let o of tilesLOD){
    let g=o.geometry,dist=g.boundingSphere.distanceToPoint(rig.position)
-   g.setIndex(dist>520?o.userData.low:o.userData.full)
+   g.setIndex(dist>(drone?520:xr.isPresenting||!mxSettings.high?245:395)?o.userData.low:o.userData.full)
   }
   if(!active)return
   cam.updateWorldMatrix(true,false)
@@ -10257,7 +10390,7 @@ function mxRender(t){
   }
   hud();engineUI();dangerHud();sky.position.copy(rig.position)
   const tiny=s.e.home&&!drone,travel=s.e.trip&&!drone
-  if(!tiny&&!travel){highlight();depths(t*.001)}
+  if(!tiny&&!travel){highlight();depths(t*.001)}else{bath.visible=dust.visible=strata.visible=underSky.visible=false}
   drawActors(dt);drawWings();drawWingRivals();drawSlalom();drawBridges();avalancheChain();drawSkyRings();rivalMarker()
   weatherNow=forecast(s.time,s.ground.y,control.skyMode||0)
   if(!tiny&&!travel){motionScene();cinema();renderCracks()}
@@ -10265,6 +10398,8 @@ function mxRender(t){
   if(tiny){let z=-4000-s.ground.z;dreamRoom(z,s.time);rexZone.update(z,s.time)}
   workshop.frame()
   cupFrame();cupRain();soapFrame();skywayFrame();cityFrame();shieldFrame();runwayLights();tripFrame(travel);novaFrame(travel)
+  if(tiny||travel){headlight.intensity=0;dawnLight.visible=false}
+  headlight.visible=headlight.intensity>.01
   mxRender(t)
   rexZone.rearView()
   if(save){
