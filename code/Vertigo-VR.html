@@ -253,6 +253,7 @@ body #hud #intro{position:absolute;left:clamp(15px,5vw,110px);right:auto;top:50%
  <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Rilascia il destro per rallentare. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. Il limite è 120 km/h, anche con il NOS.</p>
  <p><b>X</b> ti riporta al centro della pista da fermo. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
  <p><b>A</b> salta o apre il paracadute. <b>B</b> fa un backflip. B con lo stick destro di lato per il 360°, avanti o indietro per Superman o No Hands. Clic destro per NOS, sinistro per deviazione. B + clic destro per tuta alare, B + clic sinistro per Tailwhip. Con il manubrio, stick destro indietro per impennare o avanti per il turbo mentre acceleri.</p></details>
+ <details><summary>Il cartello sul vetro</summary><p>Saluta con una mano libera, o premi B (H su tastiera). Riprendi entrambi i Grip, rilascia il gas e accelera di nuovo. Sterza per le stelle. X per tornare sul ponte.</p></details>
  <div id="vlinks"><button hidden id="vRestart">Ricomincia</button></div>
 </section>
 <div class="cap" id="cap">Vertigo &nbsp; / &nbsp; Montagna aperta</div><h1 id="title"></h1><div id="stats" class="sub"></div>
@@ -4946,6 +4947,8 @@ const gearVR=(()=>{
   const speed=Math.min(120,Math.round((s.glider?.speed??s.v)*3.6))
   const release=xr.isPresenting&&playing&&rideVR.releaseRequired
   const pedal=xr.isPresenting?Math.round(((control.throttle||0)-(control.pressure||0))*100):0
+  const secret=summitVR.active&&summitVR.taxi.display()
+  if(secret&&!standby)[standby,info]=secret
   const key=[speed,d,stat.position,t?.i,standby,info,s.nosTime>0,s.bottle,release,pedal].join()
   if(key===previous)return
   previous=key
@@ -11037,20 +11040,285 @@ const summitVR=(()=>{
  }
  let active=false,metres=0,clock=0,door=0,offset=0,elapsed=0,pebble=0,origin=V(),lastRock=-1,rockEdge=null
  const windSource=V(),engineSource=V(),pebbleSource=V()
+ // A hand wave summons the helicopter in the untimed prologue only.
+ // A fresh throttle input and both grips are required before take-off.
+ const taxi=(()=>{
+  let phase='idle',age=0,from=0,x0=0,xPilot=0,neutral=false,stars=0,medal=false
+  let waveHand=-1,waveTime=0,waveX=0,sweep=0,request=false,heldH=false
+  const stop=86,up=V(0,1,0),origin=V(),dock=V(),q0=new T.Quaternion(),q1=new T.Quaternion().setFromAxisAngle(up,yaw+PI)
+  const guide=group(alpine),rigging=group(alpine),beacons=group(alpine),reward=group(bars)
+  const lampMat=new T.MeshBasicMaterial({color:0xffe491,toneMapped:false})
+  const lamp=new T.Mesh(new T.SphereGeometry(.57,12,8),lampMat)
+  lamp.position.set(0,-1.62,5.62);heli.add(lamp)
+  const cableParts=[],targets=[]
+  const amber=new T.MeshBasicMaterial({color:0xffc249,toneMapped:false}),aqua=new T.MeshBasicMaterial({color:0x5fffe1,toneMapped:false})
+  function loop(g,r,t,material,arc=PI*2){
+   const mesh=new T.Mesh(new T.TorusGeometry(r,t,6,40,arc),material)
+   g.add(mesh);return mesh
+  }
+  // An enamel sign hints at the gesture without putting a HUD in front of the rider.
+  const icon=document.createElement('canvas');icon.width=512;icon.height=320
+  const ink=icon.getContext('2d')
+  ink.fillStyle='#102029';ink.fillRect(0,0,512,320)
+  ink.strokeStyle='#ffba48';ink.lineWidth=11;ink.strokeRect(10,10,492,300)
+  ink.lineWidth=12;ink.lineCap='round'
+  function line(x,y,a,b){ink.beginPath();ink.moveTo(x,y);ink.lineTo(a,b);ink.stroke()}
+  ink.save();ink.translate(119,134);ink.rotate(-.25);ink.fillStyle=ink.strokeStyle='#f9b743'
+  ink.beginPath();ink.ellipse(0,12,43,47,0,0,PI*2);ink.fill()
+  ink.lineWidth=17
+  for(let n=0;n<4;n++)line(-31+20*n,0,-34+22*n,-58-(n===1||n===2?16:0))
+  line(28,21,64,-23);line(-23,48,-23,76);line(10,45,10,76)
+  ink.restore();ink.lineWidth=9
+  for(let n=0;n<2;n++){ink.beginPath();ink.arc(137,105,61+n*21,-1.04,-.1);ink.stroke()}
+  ink.fillStyle=ink.strokeStyle='#84f6d5'
+  ink.beginPath();ink.ellipse(360,136,68,42,-.08,0,PI*2);ink.fill()
+  line(320,125,249,99);line(249,99,235,77);line(349,96,349,69);line(255,66,454,66)
+  line(329,156,322,195);line(380,164,389,195);line(301,195,412,195)
+  ink.fillStyle='#102029';ink.fillRect(369,113,26,30)
+  ink.fillStyle='#f5fbff';ink.font='bold 40px Segoe UI';ink.textAlign='center';ink.fillText('AUTOSTOP',256,270)
+  const map=new T.CanvasTexture(icon);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const enamel=new T.MeshBasicMaterial({map,toneMapped:false})
+  for(const [d,k] of [[11,1],[29,-1]]){
+   const board=group(guide);board.position.copy(route(d,k*1.21));board.rotation.y=yaw-k*.19
+   const sign=new T.Mesh(new T.PlaneGeometry(1.02,.6375),enamel)
+   sign.position.set(0,1.31,.051);board.add(sign)
+   const frame=group(board)
+   box(frame,0,1.31,0,1.065,.684,.09,steel)
+   box(frame,0,.4,0,.064,1.22,.072,tin)
+   box(frame,-k*.36,-.17,0,.8,.075,.09,steel)
+   fuse(frame)
+  }
+  for(let k of [-1,1]){
+   const line=new T.Mesh(new T.CylinderGeometry(.010,.012,1,7),new T.MeshStandardMaterial({color:0x2b3134,metalness:.48,roughness:.5}))
+   rigging.add(line)
+   const clasp=group(rigging)
+   const end=loop(clasp,.046,.012,amber);end.rotation.y=.6*k
+   const lock=group(clasp)
+   box(lock,0,.077,0,.049,.11,.053,steel)
+   for(let j=0;j<3;j++)box(lock,0,.049+j*.032,0,.052,.014,.055,j===1?milk:signal)
+   fuse(lock)
+   cableParts.push({k,line,clasp})
+  }
+  // Three five-point beacons along the route, with the centre one offset.
+  const pattern=[[.31,.4],[.54,-1.48],[.757,1.21]]
+  const star=new T.Shape()
+  for(let i=0;i<10;i++){
+   const a=PI*.5+i*.2*PI,r=i%2?.46:1
+   star[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)
+  }
+  star.closePath()
+  const starGeo=new T.ExtrudeGeometry(star,{steps:1,depth:.087,bevelSegments:1,bevelSize:.038,bevelThickness:.045})
+  const gold=new T.MeshStandardMaterial({color:0xffb526,emissive:0xd67400,emissiveIntensity:.47,roughness:.25,metalness:.35})
+  for(let j=0;j<3;j++){
+   const g=group(beacons),[u,x]=pattern[j]
+   g.rotation.y=yaw
+   const token=new T.Mesh(starGeo,gold);token.scale.setScalar(.41);g.add(token)
+   const arc=loop(g,.69,.031,amber,PI*1.57)
+   const rim=loop(g,.81,.014,aqua,PI*.93)
+   const wing=group(g)
+   for(let k of [-1,1])for(let n=0;n<3;n++)box(wing,k*(1.18-.07*n),-.065*n,0,.49-.096*n,.039,.08,n===1?milk:topaz)
+   fuse(wing)
+   targets.push({g,u,x,arc,token,rim})
+  }
+  reward.position.set(.131,.041,-.028);reward.rotation.x=-.58
+  const prize=new T.Mesh(starGeo,gold);prize.scale.setScalar(.029);reward.add(prize)
+  const badge=group(reward);box(badge,0,-.024,-.004,.013,.047,.01,steel)
+  for(const k of [-1,1])for(let n=0;n<3;n++)box(badge,k*(.037-.004*n),.008-n*.006,-.002,.032-.006*n,.004,.005,n===1?milk:topaz)
+  fuse(badge);reward.visible=false
+  let signalNo=0,fx='idle'
+  function cue(name,strength,duration){
+   fx=name;signalNo++
+   if(xr.isPresenting)rideVR.feedback(strength,duration)
+  }
+  function forgetWave(){waveHand=-1;waveTime=sweep=0;request=false}
+  function wipe(){
+   phase='idle';age=stars=xPilot=0;heldH=neutral=medal=false;forgetWave()
+   reward.visible=rigging.visible=beacons.visible=lamp.visible=false
+  }
+  function abort(){
+   if(phase!=='idle'&&phase!=='done'){
+    phase='exit';age=0;origin.copy(heli.position);q0.copy(heli.quaternion)
+    stars=0;cue('cancel',.29,60)
+   }
+   forgetWave()
+  }
+  const inZone=()=>active&&metres>=4&&metres<=38&&door>.98
+  function input(dt,button,physical,hands,anchor){
+   if(!playing||!inZone()||phase!=='idle'){forgetWave();return}
+   if(button){request=true;return}
+   if(!physical)return
+   const which=hands.findIndex((h,j)=>!h.held&&!h.squeeze&&h.valid&&hands[1-j].held&&h.p.y>anchor.y+.18)
+   if(which<0){forgetWave();return}
+   const x=hands[which].p.x
+   if(which!==waveHand||waveTime>1.8){waveTime=0;waveHand=which;waveX=x;sweep=0}
+   waveTime+=dt
+   if(!sweep){
+    if(abs(x-waveX)>.104){sweep=Math.sign(x-waveX);waveX=x}
+   }else if((x-waveX)*sweep>0)waveX=x
+   else if((x-waveX)*sweep<-.08&&waveTime>.14)request=true
+  }
+  function handshake(){
+   origin.copy(heli.position);q0.copy(heli.quaternion)
+   age=0;phase='call';stars=0;neutral=false
+   forgetWave();cue('found',.27,65)
+  }
+  const eased=u=>u*u*u*(10+u*(-15+6*u))
+  const envelope=u=>eased(cl(u/.42,0,1))*eased(cl((1-u)/.44,0,1))
+  const dAt=u=>from+(stop-from)*u
+  function path(u,steer,out){
+   const d=dAt(u),bell=envelope(u),x=x0*(1-vrSmooth(u*4))+(11+steer)*bell
+   out.copy(start).addScaledVector(axis,d-length).addScaledVector(side,x)
+   out.y=start.y+height(d)+8*bell
+   return out
+  }
+  function advance(dt,i,pedals){
+   const key=!xr.isPresenting&&keys.has('KeyH')
+   if(phase==='idle'&&inZone()&&(request||key&&!heldH))handshake()
+   request=false;heldH=key
+   if(phase==='idle'||phase==='done')return false
+   age+=dt
+   if(phase==='exit'){
+    if(age>=3.8)phase='done'
+    return false
+   }
+   if(phase==='call'){
+    s.v=Math.max(0,s.v-dt*(3.92+8*pedals.pressure))
+    metres+=s.v*dt;poseBike()
+    if(age>=4.25){
+     from=metres;x0=offset;xPilot=0
+     for(const m of targets)path(m.u,m.x,m.g.position).y+=1.36
+     phase='ready';age=0;neutral=false;cue('hook',.41,105)
+    }
+    return true
+   }
+   if(phase==='ready'){
+    const hands=!xr.isPresenting||!rideVR.physical()||rideVR.hands.every(h=>h.held)
+    // The brake suppresses the engine's throttle. Require a real release
+    // of the accelerator here, including when both triggers are squeezed.
+    const right=rideVR.hands[1]
+    const released=xr.isPresenting?right.brake<=.055&&(rideVR.physical()||(right.source?.gamepad?.axes?.[3]||0)>=-.16):!i.gas
+    if(!hands||pedals.pressure>0)neutral=false
+    else if(released&&!pedals.throttle)neutral=true
+    if(hands&&neutral&&pedals.throttle>.04&&!pedals.pressure){
+     phase='air';age=0;cue('lift',.18,62)
+    }
+    return true
+   }
+   const lengthAir=stop-from
+   const u=cl((metres-from)/lengthAir,0,1)
+   const speedLimit=min(9.4,lengthAir*.151)
+   const accel=pedals.throttle>0&&!pedals.pressure
+   const wanted=accel?speedLimit*Math.sqrt(pedals.throttle):0
+   s.v=cl(wanted,max(0,s.v-dt*(2.5+8.7*pedals.pressure)),s.v+dt*2.99)
+   const advance=min(stop-metres,s.v*dt)
+   metres+=advance
+   const next=cl((metres-from)/lengthAir,0,1)
+   xPilot=cl(xPilot+(i.x*.69-xPilot*.071)*advance,-2.36,2.36)
+   s.turn=i.x;path(next,xPilot,s.ground)
+   offset=x0*(1-vrSmooth(next*4))+(11+xPilot)*envelope(next)
+   s.x=offset;s.distance=metres;s.yaw=yaw
+   for(let j=0;j<targets.length;j++){
+    const m=targets[j]
+    if(u<m.u&&next>=m.u){
+     if(abs(xPilot-m.x)*envelope(m.u)<1.02){
+      stars++;cue('star',.31,55)
+      if(stars===3){medal=true;cue('ace',.53,126)}
+     }else cue('miss',.075,20)
+    }
+   }
+   if(next>=1-1e-8){
+    metres=stop;offset=0;xPilot=0;poseBike()
+    phase='exit';age=0;origin.copy(heli.position);q0.copy(heli.quaternion)
+    cue('land',.4,79)
+   }
+   return true
+  }
+  const connector=V(),attachment=V(),stretch=V(),pilot=V(),bar=V()
+  function visual(){
+   guide.visible=active&&phase==='idle'&&metres<=34
+   reward.visible=medal&&cockpit.visible
+   const flying=phase==='air',calling=phase==='call',passenger=phase==='ready'||flying
+   beacons.visible=passenger;rigging.visible=false
+   if(phase==='idle')lampMat.color.setHex(0xffe491)
+   lamp.visible=active&&(calling||phase==='ready'||inZone()&&(elapsed%3.1<.15||elapsed%3.1>.29&&elapsed%3.1<.45))
+   if(phase==='idle'||phase==='done')return
+   if(phase==='exit'){
+    const r=vrSmooth(age/3.8)
+    heli.position.lerpVectors(origin,heli.position.clone(),r).addScaledVector(side,-20*sin(r*PI))
+    heli.position.y+=19*sin(r*PI)
+    heli.quaternion.slerpQuaternions(q0,heli.quaternion.clone(),r)
+    return
+   }
+   dock.copy(s.ground).addScaledVector(axis,6.3).addScaledVector(up,10.8+.08*sin(elapsed*3))
+   if(calling){
+    // Circle out over open air before ascending, away from the deck.
+    const k=stretch.copy(origin).sub(start).dot(side)<0?-1:1
+    pilot.copy(dock).addScaledVector(axis,12).addScaledVector(side,k*17)
+    pilot.y-=5.9
+    if(age<1.8){
+     const u=vrSmooth(age/1.8)
+     heli.position.lerpVectors(origin,pilot,u).addScaledVector(side,k*9*sin(u*PI))
+    }else heli.position.lerpVectors(pilot,dock,vrSmooth((age-1.8)/1.52))
+    heli.quaternion.slerpQuaternions(q0,q1,vrSmooth(age/3.33))
+    lampMat.color.setHex(elapsed%1<.5?0xffbe40:0xfff9cb)
+   }else{
+    heli.position.copy(dock);heli.quaternion.copy(q1);lampMat.color.setHex(0x73ffcf)
+   }
+   const paid=calling?vrSmooth((age-3.1)/1.15):1
+   rigging.visible=paid>.01
+   if(rigging.visible)for(const {k,line,clasp} of cableParts){
+    connector.copy(heli.position).addScaledVector(side,k*1.63).addScaledVector(axis,-.64).addScaledVector(up,-2.07)
+    bar.set(k*.255*bars.scale.x,.028,-.051).applyQuaternion(cockpit.quaternion).add(cockpit.position)
+    attachment.copy(bar).applyQuaternion(rig.quaternion).add(rig.position)
+    clasp.position.lerpVectors(connector,attachment,paid)
+    clasp.quaternion.copy(rig.quaternion)
+    stretch.subVectors(connector,clasp.position)
+    line.position.lerpVectors(connector,clasp.position,.5)
+    line.scale.y=stretch.length()
+    line.quaternion.setFromUnitVectors(up,stretch.normalize())
+   }
+   if(passenger)for(let j=0;j<targets.length;j++){
+    const {g,u,arc,token,rim}=targets[j],d=dAt(u)-metres
+    g.visible=d>-.3
+    if(g.visible){
+     g.scale.setScalar(vrSmooth((d+.3)/1.6))
+     arc.rotation.z=elapsed*1.7+j;rim.rotation.z=-elapsed*2.2
+     token.rotation.y=.6*sin(elapsed*3+j)
+     token.position.y=.075*cos(elapsed*3)
+    }
+   }
+  }
+  function display(){
+   if(phase==='call')return ['Ricevuto','Arrivo!']
+   if(phase==='ready'){
+    const held=!xr.isPresenting||!rideVR.physical()||rideVR.hands.every(h=>h.held)
+    return !held?['Grip','Riprendi la bici']:neutral?['Pronto','Dai gas']:['Attendi','Rilascia il gas']
+   }
+   if(phase==='air')return ['Volo   '+stars+'/3','X   rientro']
+   if(phase==='exit'&&metres>=stop)return [stars===3?'Perfetto!':'A terra',stars+' / 3 stelle']
+   return null
+  }
+  return {wipe,abort,forgetWave,advance,input,visual,display,
+   get state(){return phase},get count(){return stars},get award(){return medal},
+   get audio(){return fx},get pulse(){return signalNo},get drift(){return xPilot},get fraction(){return (metres-from)/(stop-from)}}
+ })()
+
+
  function poseBike(){
   s.ground.copy(route(metres,offset))
   if(metres<4)s.ground.y=start.y+31
   s.yaw=yaw;s.slope=(height(metres+.1)-height(metres-.1))*5
   s.x=offset;s.vx=0;s.distance=metres
  }
- function reset(){active=false;metres=clock=door=offset=elapsed=pebble=0;lastRock=-1;rockEdge=null}
+ function reset(){taxi.wipe();active=false;metres=clock=door=offset=elapsed=pebble=0;lastRock=-1;rockEdge=null}
  function begin(){reset();active=true;poseBike()}
- function center(){offset=0;s.v=0;poseBike()}
+ function center(){taxi.abort();offset=0;s.v=0;poseBike()}
  function step(dt,i){
   clock+=dt;door=vrSmooth(clock/2.5)
   i.jump=i.nos=i.suit=i.detach=i.secret=false;i.trick=''
   if(door<.98){s.v=0;return}
   const pedals=i.throttle==null?{throttle:i.gas||i.fast?1:0,pressure:i.brake?1:0}:i
+  if(taxi.advance(dt,i,pedals))return
   const cap=5.8+11.7*vrSmooth((metres-50)/49)-9*vrSmooth((metres-99)/35)
   s.v=min(cap,pedalSpeedVR(s,pedals,s.v,dt,s.slope,false))
   let avance=s.v*dt/Math.sqrt(1+s.slope*s.slope)
@@ -11082,6 +11350,7 @@ const summitVR=(()=>{
    cabin.position.copy(cableAt(-26+43*sin(.147*t)))
    heli.position.copy(route(49+9*sin(t*.4),-48*sin(t*.235-1.6),-39+2*cos(.6*t)))
    heli.rotation.y=yaw-Math.atan2(cos(t*.235-1.6),.33*sin(t*.235-1.6))
+   taxi.visual()
    for(let a of rotors)a.rotor.rotation.y=t*(a.tail?43:32)
    for(let i=0;i<cars.length;i++)cars[i].position.x=(i?1:-1)*((t*12+16+i*49)%142-71)
    wisp.position.x=9*sin(t*.061)
@@ -11114,7 +11383,7 @@ const summitVR=(()=>{
    }
   }
   const inRange=active?metres>3.75&&metres<54:!!high&&!s.e.special
-  if(playing&&inRange&&(!lastRock||lastRock<0||rockEdge!==s.e||abs((active?metres:s.d)-lastRock)>38)&&!pebble){
+  if(playing&&taxi.state==='idle'&&inRange&&(!lastRock||lastRock<0||rockEdge!==s.e||abs((active?metres:s.d)-lastRock)>38)&&!pebble){
    lastRock=active?metres:s.d;rockEdge=s.e;pebble=.001
    origin.copy(active?route(metres+2,.63,.08):net.sideAt(s.e,s.d+2,-net.width(s.e,s.d)-.09,.12))
   }
@@ -11127,11 +11396,12 @@ const summitVR=(()=>{
     m.rotation.set(t*7,n+t*3,t*2)
     if(!n)pebbleSource.copy(m.position)
   }
+  if(!alpine.visible)taxi.visual()
   engineSource.copy(heli.position)
   if(active)windSource.copy(cabin.position)
   else windSource.copy(net.sideAt(s.e,s.d,-4,-10))
  }
- return {reset,begin,center,step,render,features,deep,windSource,engineSource,pebbleSource,
+ return {taxi,reset,begin,center,step,render,features,deep,windSource,engineSource,pebbleSource,
   get active(){return active},get started(){return clock>0},get door(){return door},get left(){return length-metres},
   get open(){return exposed},get kind(){return kind},get rock(){return pebble}}
 })()
@@ -11540,7 +11810,7 @@ const rideVR=(()=>{
  function halt(){
   if(playing)switchPlay(false)
   releasePedals();control.x=0
-  lock=true;vrSince=0;vrFrames=0
+  summitVR.taxi.forgetWave();lock=true;vrSince=0;vrFrames=0
  }
  function returnToTrack(){
   if(cupNow&&!summitVR.active)cupNow.valid=false
@@ -11569,10 +11839,11 @@ const rideVR=(()=>{
   const [a,b]=hands,lp=a.source?.gamepad,rp=b.source?.gamepad
   loss=!viewer||!lp||!rp||(mode&&(!a.valid||!b.valid))
   vrWaiting=loss
-  if(loss){if(playing)halt();lock=true;return}
+  if(loss){summitVR.taxi.forgetWave();if(playing)halt();lock=true;return}
   const ba=press(rp,4),bb=press(rp,5),bx=press(lp,4),by=press(lp,5),bl=press(lp,3),br=press(rp,3)
   if(!ba&&!by&&!bb&&!br&&!bx)lock=false
   if(playing&&by&&!Y)halt()
+  if(summitVR.active)summitVR.taxi.input(dt,bb&&!B&&!lock&&!bx&&!br&&!bl&&returnTime<=0,mode,hands,anchor)
   if(mode&&!playing&&a.squeeze&&b.squeeze&&(!a.gripDown||!b.gripDown)&&(!calibrated||(!a.held&&!b.held)))calibrate(t)
   if(mode){
    for(let j=0;j<2;j++){
@@ -11647,7 +11918,7 @@ const rideVR=(()=>{
  }
  function rumble(t){
   const impact=Math.max(s.impact||0,s.bump||0),strike=s.land>.17&&land<=.17||impact>.22&&hit<=.22
-  if(playing&&(strike||t-lastPulse>115&&s.v>5&&!s.air&&!s.glider&&!s.fall)){
+  if(playing&&summitVR.taxi.state!=='air'&&(strike||t-lastPulse>115&&s.v>5&&!s.air&&!s.glider&&!s.fall)){
    const power=strike?.72:Math.min(.24,.027+.11*s.v/33+(s.roam?.07:0)+.07*braking)
    for(const h of hands)if(!physical()||h.held)pulse(h,power,strike?88:20)
    lastPulse=t
@@ -11662,7 +11933,7 @@ const rideVR=(()=>{
   if(physical()&&(!calibrated||!hands.every(h=>h.held)))return ['Grip L + R','Afferra con entrambe le mani']
   return [s.time||summitVR.started?'Pausa':'Pronto',(s.time||summitVR.started?'A riprendi':summitVR.active?'A apri le porte':'A parti')+(vrHz?' · '+vrHz+' fps':'')]
  }
- return {poll,apply,halt,reset,rumble,prepare,anchor,hands,physical,get angle(){return angle},get scale(){return scale},get calibrated(){return calibrated},get lean(){return lean},get pressure(){return braking},get releaseRequired(){return needNeutral}}
+ return {feedback(strength,ms){for(const h of hands)pulse(h,strength,ms)},poll,apply,halt,reset,rumble,prepare,anchor,hands,physical,get angle(){return angle},get scale(){return scale},get calibrated(){return calibrated},get lean(){return lean},get pressure(){return braking},get releaseRequired(){return needNeutral}}
 })()
 
 
@@ -11723,7 +11994,7 @@ const routeVR=(()=>{
 // Alta Quota • original 60 s instrumental. Effects are synthesized at the
 // wheel, the nearest rival and environmental emitters on the same clock.
 const audioVR=(()=>{
- let pulley,chopper,chips,lastDoor=0,lastPlate=-1,lastTap=0
+ let towSound=0,pulley,chopper,chips,lastDoor=0,lastPlate=-1,lastTap=0
  let ac,master,fx,song,music,air,road,freewheel,discs,storm,rumble,falls,rival,nos,enabled=false
  let oldLand=0,oldHit=0,last=0,board=-1,previousNos=false,ready=false
  const origin=V(),rotation=new T.Quaternion(),delta=V()
@@ -11862,7 +12133,23 @@ const audioVR=(()=>{
   }else if(breeze)level(air.gain,.079+.19*speed*speed,.22)
   if(station&&lastDoor<1&&door>=1)knock(110,.29,.34)
   lastDoor=door
-  if(open&&!s.air&&!s.glider){
+  const taxi=summitVR.taxi
+  if(towSound!==taxi.pulse){
+   towSound=taxi.pulse
+   const fx=taxi.audio
+   if(fx==='found'){knock(786,.105,.17);knock(1580,.055,.12)}
+   if(fx==='hook'){knock(351,.31,.16);knock(1130,.115,.09)}
+   if(fx==='lift')knock(153,.18,.35)
+   if(fx==='land')knock(132,.35,.29)
+   if(fx==='star'||fx==='ace'){
+    knock(fx==='ace'?1940:1430,.121,.18)
+    knock(2440,.043,fx==='ace'?.42:.14)
+   }
+  }
+  if(station&&taxi.state==='air'){
+   level(road.gain,0);level(freewheel.gain,0);level(discs.gain,0)
+   level(air.gain,.1+.24*speed)
+  }else if(open&&!s.air&&!s.glider){
    const glass=summitVR.kind==='glass'
    const n=Math.floor(s.distance/(station?1.25:1.5))
    if(n!==lastPlate&&s.v>1.3&&t-lastTap>92){
