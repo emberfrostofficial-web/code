@@ -23,3 +23,18 @@ Le sei sorgenti di [Poly Haven](https://polyhaven.com/license) sono CC0. Il gioc
 
 Le indicazioni di scala delle sorgenti e la codifica dei canali sono conservate nella procedura di generazione. La scena usa due texture array per combinare colore e occlusione, normali XY, rugosità e metallizzazione. I riflessi delle finestre e delle sorgenti luminose sono approssimazioni basate sulla direzione di osservazione.
 
+## Venezia · Tappa 30 · Il respiro di Murano
+
+La corte e la fornace aggiungono tre scansioni [Poly Haven CC0](https://polyhaven.com/license) all’atlante delle tappe 28 e 29. I metadati originali forniscono la scala.
+
+| Superficie | Risorsa | Autore | Lato della scansione |
+| --- | --- | --- | --- |
+| Mattoni dei moli e della vetreria | [Red Brick 03](https://polyhaven.com/a/red_brick_03) | Rob Tuytel | 1 m |
+| Selciato e banchine | [Cobblestone Floor 05](https://polyhaven.com/a/cobblestone_floor_05) | Rob Tuytel | 2 m |
+| Tronchi e rami | [Bark Willow 02](https://polyhaven.com/a/bark_willow_02) | Charlotte Baglioni | 2,15 m |
+
+Albedo e occlusione condividono una texture array. Normali tangenti OpenGL, rugosità e metallizzazione ne occupano una seconda. Le botti usano legno e cerchi metallici distinti. La pista si separa in due nastri di vetro colorato, con bordi in ottone e filamenti procedurali. Le sezioni dei due rami seguono la quota delle ruote. I colletti delle bocche di fuoco, le murrine, la balena e il guscio trasparente sono geometrie originali.
+
+Blender calcola la luce diffusa su cinque quote, con occlusione della scena statica, un rimbalzo approssimato e sei sorgenti nelle fornaci. Le ombre del sole sono proiettate da una mappa statica separata. Il vetro usa la posizione di ciascun occhio per il riflesso radente. Acqua e finestre simulano i riflessi con un modello semplificato di cielo e facciate. Gli oggetti animati restano esclusi dal calcolo statico.
+
+Per questa pubblicazione la regola 8 si limita all’esame dei riferimenti prima dell’intervento. Collaudo in movimento e verifica sul visore omessi su richiesta.
