@@ -56,7 +56,9 @@ Per la regola 8 si sono usati i riferimenti già disponibili. Nessuna prova del 
 
 ## Dalla 32 alla 100 · Le meraviglie
 
-Ogni tappa ha una linea di corsa, una scelta fra due quote, salti, una scena caratteristica, oggetti da raccogliere e un traguardo con animazione per chi prende almeno quattro sigilli. La direzione dei due rami varia. Le prime tre attraversano la laguna a pendenza ridotta. Dalla 35 la linea centrale ha una pendenza progettata fra 8° e 10°. Le rampe e le vie laterali hanno un profilo proprio.
+Dalla 32 alla 40 i percorsi alternano slalom, inseguimenti, salti e passaggi su due quote. La 34 e la 38 offrono due scelte indipendenti. La 33, la 35, la 37 e la 39 non hanno bivi. Le tre tappe in laguna scendono dolcemente. I tratti al luna park hanno variazioni locali di pendenza. Dalla 41 riprende la struttura con due rami e rampe.
+
+Le colonne della tabella indicano il lato alto e il numero di rampe fisse. I salti comandati dal giocatore sono liberi. Dal quarto obiettivo si attiva la festa al traguardo. Il movimento di petali, porte, zampe e fantasmi dipende dai metri che mancano all’incontro. Le cabine restano verticali mentre la ruota gira. Le aste dei cavalli corrono ai lati dei passaggi e le sagome dei piccoli premi cambiano con l’ambientazione.
 
 ### Materiali
 
@@ -77,21 +79,25 @@ La sezione del percorso e la superficie di contatto usano le stesse distanze lun
 
 La luce indiretta è precalcolata in Blender su tre strati per tappa, seguendo la discesa. I campioni comprendono occlusione, un rimbalzo approssimato e contributi delle sorgenti locali. Gli specchi del caleidoscopio stimano la facciata riflessa dalla direzione di ciascun occhio. Le riflessioni non includono ogni oggetto della scena. Le ombre di contatto delle ruote sono dinamiche.
 
-Le indicazioni dell’utente per la regola 8 escludono le prove successive a questa pubblicazione. Non ci sono misure di prestazioni o valutazioni della resa su visore.
+### Controlli delle tappe 32–40
+
+Per la revisione del luna park e delle ultime tre tappe veneziane il playground locale usa il motore WebGL del gioco in Edge. Una prima percorrenza documenta le scene precedenti. Le successive usano traiettorie diverse, raccolta dei premi, salti volontari e velocità fino a 55 km/h. Ogni giro registra sei inquadrature per tappa. Le ultime due serie includono due render da posizioni separate di 64 mm in un punto di ciascuna tappa.
+
+Il controllo dei dati legge i vertici, le UV e gli indici dei modelli richiamati, incluse le varianti di dettaglio, e decodifica le 69 mappe della libreria di materiali. Queste prove su PC non misurano il comfort o le prestazioni su Quest. Il collaudo di questa revisione riguarda solo le tappe 32–40.
 
 ### Itinerari
 
 | Tappa | Attraversamento | Ramo alto | Salti |
 | --- | --- | --- | --- |
-| 32 | Sulle facce di uno specchio. Scegli un petalo del rosone e salta sulle schegge di rubino. | Destra | 3 |
-| 33 | Segui un filo di merletto fra le case colorate fino ai telai sul canale. | Sinistra | 2 |
-| 34 | Passa tra le piume delle maschere ed entra nel ventaglio sul bacino. | Destra | 2 |
-| 35 | Infila la doppia elica dei binari e scavalca i vagoni sul salto finale. | Sinistra | 3 |
-| 36 | Sfiora le cabine che salgono e pedala tra i raggi della ruota. | Destra | 2 |
-| 37 | Scegli un manico di porcellana e schiva la cascata di zucchero. | Sinistra | 1 |
-| 38 | Entra sotto il baldacchino, corri fra i cavalli e segui le luci della giostra. | Destra | 2 |
-| 39 | Scarta tra le auto sotto la griglia di corrente e supera il cortocircuito. | Sinistra | 3 |
-| 40 | Segui i fantasmi nella cripta e attraversa le costole della casa. | Destra | 3 |
+| 32 | Murano. Le vetrate si aprono petalo per petalo davanti alla bici. | Destra | 3 |
+| 33 | Burano. Segui i gomitoli fra le case e passa sotto le zampe del gatto. | — | 1 |
+| 34 | Carnevale. Attraversa il sipario e scegli un occhio per ognuna delle due maschere. | Destra, due volte | 2 |
+| 35 | Ottovolante. Gareggia a fianco dei vagoni fra le fauci del drago. | — | 4 |
+| 36 | Ruota panoramica. Attraversa le cabine sospese al tramonto. | Sinistra | 1 |
+| 37 | Tazze pazze. Serpeggia tra le zollette e insegui i biscotti sotto il tè che scende. | — | 0 |
+| 38 | Carosello. Gira intorno ai due baldacchini e raccogli i ferri dei cavalli. | Destra, due volte | 2 |
+| 39 | Autoscontro. Colpisci le auto contrassegnate per prendere velocità e salta attraverso la bobina. | — | 1 |
+| 40 | Casa degli spettri. Segui le chiavi fra occhi, porte scorrevoli e fantasmi. | Destra | 1 |
 | 41 | Pedala sulla fune dorata, passa nei cerchi e salta tra i trapezi. | Sinistra | 3 |
 | 42 | Corri davanti ai rulli e cerca la fessura luminosa fra le monete. | Destra | 2 |
 | 43 | Sali sul castello di carte mentre le due file di assi si aprono. | Sinistra | 2 |
