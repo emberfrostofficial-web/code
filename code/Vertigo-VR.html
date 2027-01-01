@@ -14007,6 +14007,7 @@ const centoWorld=await (async()=>{
  uniform sampler2D giWorld;
  uniform vec3 contactBike[5],stageFrame,themeInk;
  uniform float groundLayer,deckLayer,stamp;
+ uniform vec3 mist,skyTop,sunTint;uniform float clock,power,darkMix,fadeDist,zone,deck,startZ;
  // Probe positions are relative to the stage's sloping datum. Clamp each layer
  // separately so adjacent slices cannot exchange light at the end of a stage.
  vec3 bounceField(vec3 p){
@@ -14064,7 +14065,6 @@ const centoWorld=await (async()=>{
   float inv=inversesqrt(max(1.e-14,max(dot(t,t),dot(b,b))));
   return normalize(n+(t*d.x+b*d.y)*(inv*amount));
  }
- uniform vec3 mist,skyTop,sunTint;uniform float clock,power,darkMix,fadeDist,zone,deck,startZ;
  void main(){
   vec3 N=normalize(vN),ray=vEyeDelta;
   float D=length(ray);vec3 E=-ray/max(D,.01);
