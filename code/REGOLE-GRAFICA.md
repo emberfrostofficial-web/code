@@ -79,6 +79,24 @@ La sezione del percorso e la superficie di contatto usano le stesse distanze lun
 
 La luce indiretta è precalcolata in Blender su tre strati per tappa, seguendo la discesa. I campioni comprendono occlusione, un rimbalzo approssimato e contributi delle sorgenti locali. Gli specchi del caleidoscopio stimano la facciata riflessa dalla direzione di ciascun occhio. Le riflessioni non includono ogni oggetto della scena. Le ombre di contatto delle ruote sono dinamiche.
 
+### Scenografie delle tappe 32–40
+
+I profili, gli ornamenti e le animazioni aggiunti in queste nove scene sono originali. I materiali riusano le mappe esistenti, con intarsi, damasco, tessere e luci delle finestre generati nello shader. La sezione stradale fornisce la distanza dal bordo esterno in metri. In questo modo le fasce decorative seguono variazioni di larghezza e bivi. I riflessi sull’acqua e sul vetro stimano il cielo e le facciate circostanti.
+
+| Tappa | Cosa osservare dal manubrio |
+| --- | --- |
+| 32 | Gigli, farfalle e prismi in vetro colorato con profili metallici |
+| 33 | Botteghe con tende a righe, fiori, ringhiere e merletti sospesi |
+| 34 | Spettatori mascherati, lanterne, damasco e riflessi nel canale |
+| 35 | Templi sulle rupi, bandiere e fiamme sopra i binari |
+| 36 | Mongolfiere al tramonto, catenarie illuminate e intarsi a stella |
+| 37 | Coppe di gelato, ruote di arancia e tessuto a quadretti |
+| 38 | Roseto, selle decorate e festoni di seta |
+| 39 | Palazzi al neon, frecce luminose e dischi volanti |
+| 40 | Vetrate a piombo, lampadari, pipistrelli e velluto viola |
+
+La luce delle sorgenti locali è integrata nel calcolo di Blender con attenuazione e ostacoli. Per gli aloni si usa una sola passata additiva per settore illuminato, con verifica della profondità. I piccoli dettagli usano distanze di visibilità più corte. I nuovi modelli con varianti di dettaglio condividono la stessa trasformazione tra le due viste.
+
 ### Controlli delle tappe 32–40
 
 Per la revisione del luna park e delle ultime tre tappe veneziane il playground locale usa il motore WebGL del gioco in Edge. Una prima percorrenza documenta le scene precedenti. Le successive usano traiettorie diverse, raccolta dei premi, salti volontari e velocità fino a 55 km/h. Ogni giro registra sei inquadrature per tappa. Le ultime due serie includono due render da posizioni separate di 64 mm in un punto di ciascuna tappa.
