@@ -56,7 +56,7 @@ Per la regola 8 si sono usati i riferimenti già disponibili. Nessuna prova del 
 
 ## Dalla 32 alla 100 · Le meraviglie
 
-Dalla 32 alla 40 i percorsi alternano slalom, inseguimenti, salti e passaggi su due quote. La 34 e la 38 offrono due scelte indipendenti. La 33, la 35, la 37 e la 39 non hanno bivi. Le tre tappe in laguna scendono dolcemente. I tratti al luna park hanno variazioni locali di pendenza. Dalla 41 riprende la struttura con due rami e rampe.
+Dalla 32 alla 40 i percorsi alternano slalom, inseguimenti, salti e passaggi su due quote. La 34 e la 38 offrono due scelte indipendenti. La 33, la 35, la 37 e la 39 non hanno bivi. Le tre tappe in laguna scendono dolcemente. I tratti al luna park hanno variazioni locali di pendenza. Fra la 41 e la 50 ci sono tratti senza bivi, quattro salti consecutivi sui dadi, due scelte indipendenti fra le carte e fra i forzieri, e una corsa senza salti nel caveau. Dalla 51 si mantengono i tracciati precedenti.
 
 Le colonne della tabella indicano il lato alto e il numero di rampe fisse. I salti comandati dal giocatore sono liberi. Dal quarto obiettivo si attiva la festa al traguardo. Il movimento di petali, porte, zampe e fantasmi dipende dai metri che mancano all’incontro. Le cabine restano verticali mentre la ruota gira. Le aste dei cavalli corrono ai lati dei passaggi e le sagome dei piccoli premi cambiano con l’ambientazione.
 
@@ -103,6 +103,14 @@ Per la revisione del luna park e delle ultime tre tappe veneziane il playground 
 
 Il controllo dei dati legge i vertici, le UV e gli indici dei modelli richiamati, incluse le varianti di dettaglio, e decodifica le 69 mappe della libreria di materiali. Queste prove su PC non misurano il comfort o le prestazioni su Quest. Il collaudo di questa revisione riguarda solo le tappe 32–40.
 
+### Dal circo alla biblioteca · Tappe 41–50
+
+Ogni tappa ha un profilo altimetrico e un oggetto da raccogliere. La medaglia luminosa indica i cinque bersagli. Con quattro centri parte la festa al traguardo. Il tabellone della 42 conta le stelle durante la corsa. Porte, palette, coperchi e fasci di luce si aprono con l’avvicinarsi della bici, anche a bassa velocità.
+
+Le mesh e i motivi decorativi sono originali. I materiali di base riutilizzano le scansioni e le scale indicate nella sezione Materiali. Aggiungiamo bordi e ricami in coordinate metriche, smalto per i dadi, feltro per le carte, ottone e acciaio per la camera blindata, legno per le pedine, pietra per le torri, carta e inchiostro per i libri. Sulla 49 il riflesso dell’acqua è una stima del cielo con onde procedurali. Le luci fisse, le geometrie statiche e i percorsi aggiornati entrano nel calcolo in Blender. Le parti mobili sono escluse dal calcolo statico.
+
+Nel playground WebGL su PC, una percorrenza di riferimento precede gli interventi. Le due serie di confronto usano i comandi della bici, velocità variabile fino a 55 km/h, salti volontari e i due rami dove presenti. Sei viste per giro e due camere distanti 64 mm in un punto per tappa permettono di rivedere il percorso. I test su PC non misurano il comfort o le prestazioni su un visore fisico.
+
 ### Itinerari
 
 | Tappa | Attraversamento | Ramo alto | Salti |
@@ -116,16 +124,16 @@ Il controllo dei dati legge i vertici, le UV e gli indici dei modelli richiamati
 | 38 | Carosello. Gira intorno ai due baldacchini e raccogli i ferri dei cavalli. | Destra, due volte | 2 |
 | 39 | Autoscontro. Colpisci le auto contrassegnate per prendere velocità e salta attraverso la bobina. | — | 1 |
 | 40 | Casa degli spettri. Segui le chiavi fra occhi, porte scorrevoli e fantasmi. | Destra | 1 |
-| 41 | Pedala sulla fune dorata, passa nei cerchi e salta tra i trapezi. | Sinistra | 3 |
-| 42 | Corri davanti ai rulli e cerca la fessura luminosa fra le monete. | Destra | 2 |
-| 43 | Sali sul castello di carte mentre le due file di assi si aprono. | Sinistra | 2 |
-| 44 | Scavalca le caselle rosse e corri accanto alla pallina della roulette. | Destra | 1 |
-| 45 | Entra nella gabbia del dado e sorvola due lanci sul panno. | Sinistra | 2 |
-| 46 | Infila gli anelli della combinazione e fuggi fra i lingotti. | Destra | 2 |
-| 47 | Le pedine diventano torri. Cerca la faccia illuminata del dado gigante. | Destra | 2 |
-| 48 | Segui le rune oltre le mura e scegli un bastione nella tempesta. | Sinistra | 2 |
-| 49 | A ogni forziere la serratura diventa una bocca piena di denti. | Destra | 2 |
-| 50 | Taglia tra gli scaffali e passa sotto le pagine di un libro aperto. | Sinistra | 3 |
+| 41 | Tendone. Sali verso i trapezi e supera le fauci del leone. | Sinistra | 2 |
+| 42 | Flipper. Accendi le stelle passando fra le palette mobili. | — | 2 |
+| 43 | Castello di carte. Scegli cuori o picche due volte. | Sinistra × 2 | 0 |
+| 44 | Roulette. Segui la pallina fra anelli e pianeti. | — | 1 |
+| 45 | Dadi. Salta fra le nuvole ed entra nel sei. | — | 4 |
+| 46 | Caveau. Sfila tra le ruote dentate e le porte circolari. | — | 0 |
+| 47 | Tavolo degli eroi. Supera il drago di giada e i cavalieri. | Destra | 1 |
+| 48 | Fortezza. Sorvola i bastioni insieme alle viverne. | Sinistra | 2 |
+| 49 | Baia dei denti. Sfuggi alle mascelle dei forzieri. | Destra × 2 | 1 |
+| 50 | Biblioteca. Esci dalla sala di lettura tra libri e origami. | Sinistra | 1 |
 | 51 | Segui le bolle nel collo di una bottiglia e scappa sul vetro. | Destra | 3 |
 | 52 | Passa tra le torri sulla diagonale e scegli il lato del re. | Sinistra | 2 |
 | 53 | Apri la volta delle foglie e supera le rune della foresta. | Destra | 2 |
