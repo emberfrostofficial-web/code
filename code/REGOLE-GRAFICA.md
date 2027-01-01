@@ -38,3 +38,18 @@ Albedo e occlusione condividono una texture array. Normali tangenti OpenGL, rugo
 Blender calcola la luce diffusa su cinque quote, con occlusione della scena statica, un rimbalzo approssimato e sei sorgenti nelle fornaci. Le ombre del sole sono proiettate da una mappa statica separata. Il vetro usa la posizione di ciascun occhio per il riflesso radente. Acqua e finestre simulano i riflessi con un modello semplificato di cielo e facciate. Gli oggetti animati restano esclusi dal calcolo statico.
 
 Per questa pubblicazione la regola 8 si limita all’esame dei riferimenti prima dell’intervento. Collaudo in movimento e verifica sul visore omessi su richiesta.
+
+## Venezia · Tappa 31 · Il mercato del pesce
+
+Alle scansioni in uso nelle altre tre tappe veneziane si aggiungono due materiali [Poly Haven CC0](https://polyhaven.com/license). L’atlante usa albedo, normali OpenGL, occlusione, rugosità e metallizzazione.
+
+| Superficie | Risorsa | Autore | Lato della scansione |
+| --- | --- | --- | --- |
+| Tende pieghettate dei pescivendoli | [Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07), variante col_1 | Rob Tuytel | 40 cm |
+| Banchi, pontili, alberi e fasciame del galeone | [Wood Table 001](https://polyhaven.com/a/wood_table_001) | Dimitrios Savva e Rico Cilliers | 1,5 m |
+
+La loggia riprende il selciato, il marmo e i mattoni. Le squame, le pieghe delle fauci, il corallo e le superfici iridescenti sono procedurali. L’apertura delle mascelle usa la distanza percorsa dal ciclista e mantiene fissi i bordi esterni. Le conchiglie e i cavallucci d’oro hanno profili e suoni distinti.
+
+Blender calcola la luce diffusa della scena fissa a cinque altezze. Nei pressi delle fauci lo shader modula la luce in base all’apertura. Riflessi e caustiche sono approssimati. Gli elementi animati sono esclusi dalla mappa solare statica. I banchi hanno due livelli di dettaglio e i tratti di galleria vengono caricati per settori.
+
+Per la regola 8 si sono usati i riferimenti già disponibili. Nessuna prova del gioco o verifica in visore dopo le modifiche, su richiesta.
