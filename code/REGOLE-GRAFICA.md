@@ -53,3 +53,102 @@ La loggia riprende il selciato, il marmo e i mattoni. Le squame, le pieghe delle
 Blender calcola la luce diffusa della scena fissa a cinque altezze. Nei pressi delle fauci lo shader modula la luce in base all’apertura. Riflessi e caustiche sono approssimati. Gli elementi animati sono esclusi dalla mappa solare statica. I banchi hanno due livelli di dettaglio e i tratti di galleria vengono caricati per settori.
 
 Per la regola 8 si sono usati i riferimenti già disponibili. Nessuna prova del gioco o verifica in visore dopo le modifiche, su richiesta.
+
+## Dalla 32 alla 100 · Le meraviglie
+
+Ogni tappa ha una linea di corsa, una scelta fra due quote, salti, una scena caratteristica, oggetti da raccogliere e un traguardo con animazione per chi prende almeno quattro sigilli. La direzione dei due rami varia. Le prime tre attraversano la laguna a pendenza ridotta. Dalla 35 la linea centrale ha una pendenza progettata fra 8° e 10°. Le rampe e le vie laterali hanno un profilo proprio.
+
+### Materiali
+
+Le texture qui sotto sono scansioni [Poly Haven CC0](https://polyhaven.com/license) di Rob Tuytel. Sono integrate con i materiali veneziani già elencati, le geometrie della collezione di Vertigo e le superfici procedurali. I canali contengono albedo, occlusione, normali OpenGL, rugosità e metallizzazione.
+
+| Risorsa | Lato | Impiego |
+| --- | --- | --- |
+| [Coast Sand 01](https://polyhaven.com/a/coast_sand_01) | 15 m | Sabbia e deserto |
+| [Grass Path 2](https://polyhaven.com/a/grass_path_2) | 1 m | Sentieri e manti erbosi |
+| [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | 1,3 m | Terra battuta |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | 3 m | Piste e piazzali |
+| [Snow 02](https://polyhaven.com/a/snow_02) | 2 m | Banchisa e paesaggi polari |
+| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | 1 m | Strutture metalliche |
+
+### Geometria e luce
+
+La sezione del percorso e la superficie di contatto usano le stesse distanze lungo la curva. Le strisce di bordo terminano sul profilo della strada. I modelli delle tappe esistenti sono riposizionati rispetto alle nuove stazioni. Gli oggetti ricorrenti condividono mesh e materiali. I dettagli fini vengono attenuati con la distanza.
+
+La luce indiretta è precalcolata in Blender su tre strati per tappa, seguendo la discesa. I campioni comprendono occlusione, un rimbalzo approssimato e contributi delle sorgenti locali. Gli specchi del caleidoscopio stimano la facciata riflessa dalla direzione di ciascun occhio. Le riflessioni non includono ogni oggetto della scena. Le ombre di contatto delle ruote sono dinamiche.
+
+Le indicazioni dell’utente per la regola 8 escludono le prove successive a questa pubblicazione. Non ci sono misure di prestazioni o valutazioni della resa su visore.
+
+### Itinerari
+
+| Tappa | Attraversamento | Ramo alto | Salti |
+| --- | --- | --- | --- |
+| 32 | Sulle facce di uno specchio. Scegli un petalo del rosone e salta sulle schegge di rubino. | Destra | 3 |
+| 33 | Segui un filo di merletto fra le case colorate fino ai telai sul canale. | Sinistra | 2 |
+| 34 | Passa tra le piume delle maschere ed entra nel ventaglio sul bacino. | Destra | 2 |
+| 35 | Infila la doppia elica dei binari e scavalca i vagoni sul salto finale. | Sinistra | 3 |
+| 36 | Sfiora le cabine che salgono e pedala tra i raggi della ruota. | Destra | 2 |
+| 37 | Scegli un manico di porcellana e schiva la cascata di zucchero. | Sinistra | 1 |
+| 38 | Entra sotto il baldacchino, corri fra i cavalli e segui le luci della giostra. | Destra | 2 |
+| 39 | Scarta tra le auto sotto la griglia di corrente e supera il cortocircuito. | Sinistra | 3 |
+| 40 | Segui i fantasmi nella cripta e attraversa le costole della casa. | Destra | 3 |
+| 41 | Pedala sulla fune dorata, passa nei cerchi e salta tra i trapezi. | Sinistra | 3 |
+| 42 | Corri davanti ai rulli e cerca la fessura luminosa fra le monete. | Destra | 2 |
+| 43 | Sali sul castello di carte mentre le due file di assi si aprono. | Sinistra | 2 |
+| 44 | Scavalca le caselle rosse e corri accanto alla pallina della roulette. | Destra | 1 |
+| 45 | Entra nella gabbia del dado e sorvola due lanci sul panno. | Sinistra | 2 |
+| 46 | Infila gli anelli della combinazione e fuggi fra i lingotti. | Destra | 2 |
+| 47 | Le pedine diventano torri. Cerca la faccia illuminata del dado gigante. | Destra | 2 |
+| 48 | Segui le rune oltre le mura e scegli un bastione nella tempesta. | Sinistra | 2 |
+| 49 | A ogni forziere la serratura diventa una bocca piena di denti. | Destra | 2 |
+| 50 | Taglia tra gli scaffali e passa sotto le pagine di un libro aperto. | Sinistra | 3 |
+| 51 | Segui le bolle nel collo di una bottiglia e scappa sul vetro. | Destra | 3 |
+| 52 | Passa tra le torri sulla diagonale e scegli il lato del re. | Sinistra | 2 |
+| 53 | Apri la volta delle foglie e supera le rune della foresta. | Destra | 2 |
+| 54 | Entra nelle gallerie del formaggio e insegui il topo nella dispensa. | Sinistra | 2 |
+| 55 | Sfreccia fra i bracci del mulino e salta la macina. | Destra | 1 |
+| 56 | Raggiungi la volta del forno mentre il pane sale sopra la pista. | Sinistra | 2 |
+| 57 | Attraversa le colate di cacao sulle due tavolette sospese. | Destra | 2 |
+| 58 | Segui la vite di zucchero e salta da un bastoncino al successivo. | Sinistra | 3 |
+| 59 | Corri tra le linguette giganti e sfila sotto le lattine volanti. | Destra | 2 |
+| 60 | Passa sotto la traversa, corri sulla rete e attraversa il pallone. | Sinistra | 2 |
+| 61 | Entra nel canestro dal fianco, attraversa la retina e decolla dal tabellone. | Destra | 2 |
+| 62 | Scegli il bordo della buca e infila le pale giganti sul green. | Sinistra | 3 |
+| 63 | Attraversa il piatto della racchetta e salta oltre la rete di fondo. | Destra | 1 |
+| 64 | Corri lungo le cuciture della palla e attraversa il guantone. | Sinistra | 2 |
+| 65 | Entra nel tunnel dei birilli, segui la sfera e prova lo strike. | Destra | 3 |
+| 66 | Prendi la sponda, attraversa le stecche e scavalca la buca. | Sinistra | 2 |
+| 67 | Sfida i bolidi ai box e cerca il varco sotto i semafori. | Destra | 3 |
+| 68 | Corri su tasti d’avorio e passa sotto il coperchio del pianoforte. | Sinistra | 3 |
+| 69 | Attraversa la campana della tromba e scegli una canna d’ottone. | Destra | 2 |
+| 70 | Segui i solchi del disco e passa sotto la puntina. | Sinistra | 2 |
+| 71 | Infila la cruna, segui il filo e schiva i bottoni. | Destra | 2 |
+| 72 | Pedala sulle pieghe dei tetti mentre gli origami prendono il volo. | Sinistra | 2 |
+| 73 | Tuffati nel quadro e segui le gocce di vernice lungo il telaio. | Destra | 3 |
+| 74 | Passa fra i fotogrammi e salta oltre la bobina in movimento. | Sinistra | 2 |
+| 75 | Taglia il canyon attraverso i ponti naturali di arenaria rossa. | Destra | 3 |
+| 76 | Scorri fra gli obelischi e apri il triangolo della piramide. | Sinistra | 2 |
+| 77 | Scendi di terrazza in terrazza seguendo le ruote dei canali. | Destra | 2 |
+| 78 | Segui il panda nel bosco con le volte di bambù intrecciato. | Sinistra | 2 |
+| 79 | Passa sotto le lamelle dei funghi giganti e insegui le spore luminose. | Destra | 2 |
+| 80 | Vola da una cella all’altra nel tunnel esagonale dell’alveare. | Sinistra | 3 |
+| 81 | Scegli una pinna e attraversa gli spruzzi delle balene. | Destra | 2 |
+| 82 | Sotto le gru sospese, entra nelle casse aperte del porto. | Sinistra | 2 |
+| 83 | Infila le campate di ferro e corri accanto alle luci del treno. | Destra | 3 |
+| 84 | Attraversa la corona della turbina e passa sotto le pale. | Sinistra | 2 |
+| 85 | Tra le ruote dentate il pendolo segna il salto della lancetta. | Destra | 2 |
+| 86 | Corri fra i pin dorati e segui le piste del circuito. | Sinistra | 3 |
+| 87 | Entra nella catena di montaggio e passa fra le pinze meccaniche. | Destra | 2 |
+| 88 | Entra nell’hangar e stacca dalle rampe sotto le ali. | Sinistra | 2 |
+| 89 | Insegui le zanne e scappa dalla grotta di cristalli. | Destra | 3 |
+| 90 | Fai il giro delle gradinate e salta sotto gli acquedotti. | Sinistra | 2 |
+| 91 | Attraversa le vele, supera gli scogli e vola tra gli alberi delle navi. | Destra | 3 |
+| 92 | Segui la chiglia del drakkar fra gli scudi del fiordo. | Sinistra | 2 |
+| 93 | Fuggi dalla miniera tra cactus e travi di legno. | Destra | 2 |
+| 94 | Corri sotto le antenne e salta oltre le fenditure dell’aurora. | Sinistra | 2 |
+| 95 | Pedala fra i torii e attraversa una pioggia di lanterne. | Destra | 3 |
+| 96 | Segui le maniche a vento e passa attraverso la coda della carpa. | Sinistra | 3 |
+| 97 | Scivola sotto le tende delle barche e attraversa il mercato sull’acqua. | Destra | 2 |
+| 98 | Sali sotto le pergole e pedala sulle foglie dei giardini. | Sinistra | 2 |
+| 99 | Passa nella coda della cometa e balza sulle vele di luce. | Destra | 3 |
+| 100 | Raccogli i sigilli delle cento corse e attraversa la corona finale. | Sinistra | 3 |
