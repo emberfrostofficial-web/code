@@ -19,6 +19,8 @@ Ogni tappa ha 12 terreni lungo la strada. Si possono anche selezionare i palazzi
 
 Il multiplayer presenta una gara a tempo su una tappa. Ogni stanza accetta fino a 100 iscritti e identifica chi corre con uno pseudonimo. Per non affollare la pista vengono disegnati al massimo otto avversari vicini senza collisioni fra giocatori. Il pannello Piloti mostra tutti gli iscritti e la classifica si può consultare dalla pausa o all'arrivo. La posizione dei rivali viene interpolata fra gli aggiornamenti di rete.
 
+Prima della partenza, il pulsante Visite permette di invitare un altro pilota della stessa stanza. Dopo l'accettazione entrambi possono scegliere salotto, vetrina delle coppe, finestra e garage. Il comando Raggiungi apre la vista dell'altro partecipante. Gli oggetti vengono ricostruiti dallo stato al momento dell'invito. I mezzi riposti rimangono nascosti. Per i nomi si usano gli pseudonimi della lobby. La visita termina alla chiusura dell'invito, all'uscita dalla lobby, alla partenza della gara o dopo 30 minuti.
+
 I dati grafici sono distribuiti in pacchetti con il nome che dipende dal contenuto. Aggiorna la pagina e le sue sei dipendenze insieme. Conserva le dipendenze precedenti per i browser che hanno ancora una copia della vecchia pagina.
 
 ## Venezia · Materiali delle tappe 28 e 29

@@ -17479,12 +17479,13 @@ function openClub(){
  const refuge=makeRefuge(factory,i=>{if(!isBusy&&!race&&!confirm){picked=TOUR50[i+1];show('detail')}},k=>{if(k>=100&&!isBusy)markLot(k-100);else if(k<0){if(!isBusy)goBack()}else data.buttons[k]?.fn()})
  function goBack(){
   if(confirm){confirm=null;refresh();return}
-  if(race){show('lobby');return}
+  if(race){if(visitPage())visitBack();else show('lobby');return}
   const link={roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
   if(link[view]==='lounge'){inside('lounge');return}
   show(link[view]||'home')
  }
  function show(name,num=0,alert=''){
+  if(visitPage()&&galleryWaiting&&name!==view&&race&&racePhase==='lobby')return
   if(!race&&sending&&view!==name){requestSerial++;sending=false}
   view=name;page=num;notes=alert;confirm=null;memo='';refresh();$('intro').scrollTop=0
  }
@@ -17627,7 +17628,7 @@ function openClub(){
  }
  function refresh(){
   if(!panel||!cupPlayer())return
-  if(!oldGuard()){maps.clear();houseKey='';requestSerial++;race=null;s.remoteRace=false;
+  if(!oldGuard()){clearInvitations();maps.clear();houseKey='';requestSerial++;race=null;s.remoteRace=false;
    activeRun=finished=confirm=null;sceneReady=false;activePilot=cupDb.selected;view='home';notes='';page=0
   }
   const w=cash(),valid=sceneReady&&oldGuard(),save=w.saved
@@ -17655,7 +17656,10 @@ function openClub(){
    title='Stanza '+code;subtitle=stageTitle(race.track)+' · '+N+'/100'
    note=onlineMsg||('Tu sei '+race.me+' · '+(race.host?'Organizzatore':'Pilota'))
    const leave=()=>add('Esci dalla stanza','Rifugio',leaveRace)
-   if(view==='standings'){
+   if(visitPage()&&racePhase==='lobby'){
+    const v=visitOptions(add,paginate)
+    title=v.title;subtitle=v.subtitle;note=v.note;insideView=v.inside
+   }else if(view==='standings'){
     title=started?'Classifica live':'Piloti'
     paginate(race.roster,6,([name,ok,prog,time],idx)=>add((idx+1)+'   '+name,started?time?cupSeconds(time):Math.round(prog/10)+'%':ok?'Pronto':'In attesa',()=>show('lobby'),false,name===race.me))
     add('Indietro','Stanza '+code,()=>show('lobby'))
@@ -17668,6 +17672,10 @@ function openClub(){
     const ready=race.roster.filter(a=>a[1]).length
     add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!sending){onlineMsg='Preparo il percorso…';refresh();live('ready',{ready:!my?.[1]})}},!my?.[1],!!my?.[1])
     if(race.host)add('Avvia la gara','Minimo 2 pronti',()=>live('start'),ready===N&&N>=2)
+    const inboxCount=received().length,guestCount=myGuests().filter(x=>x.guestView).length
+    add('Visite',inboxCount?inboxCount+' inviti ricevuti':guestCount?guestCount+' in casa':'Invita a casa',()=>show('visitHub'),!!inboxCount)
+    if(!onlineMsg&&inboxCount)note='Hai un invito da '+received()[0].peer+'. Apri Visite.'
+    if(!onlineMsg&&!inboxCount&&guestCount)note=myGuests().find(x=>x.guestView).peer+' è a casa tua. Apri Visite.'
     add('Piloti',N+' in attesa',()=>show('standings'));leave()
    }else{
     title=racePhase==='race'?'Gara in pausa':racePhase==='finish'?'Registro l’arrivo':race.rank+'º su '+N
@@ -18110,9 +18118,173 @@ function openClub(){
  function enterHome(n){town=n;lot=personal(town)?.slot??0;show('residence')}
 
 
+ // Invitation state is scoped to the current lobby. No guest data goes into the wallet.
+ const galleryNames=['','Salotto','Coppe','Finestra','Garage']
+ const galleryMetals=['Bronzo','Argento','Oro']
+ let galleryTicket='',galleryPeer='',galleryHome=0,galleryTask=null,galleryWaiting=false,galleryAway=0
+ const invitations=()=>race?.visits||[]
+ const activeTicket=()=>invitations().find(v=>v.ticket===galleryTicket)
+ const myGuests=()=>invitations().filter(v=>v.mine)
+ const received=()=>invitations().filter(v=>!v.mine)
+ const visitPage=()=>view.startsWith('visit')
+ const knownHomes=()=>ordered.filter(g=>houseLevel(g.num)>=2)
+ function clearInvitations(){
+  galleryTicket=galleryPeer='';galleryHome=galleryAway=0;galleryTask=null;galleryWaiting=false
+ }
+ function exhibition(n){
+  const inv=inventory(n),h=estate(n)
+  const decor=FURN.reduce((bits,_,j)=>bits|(inv.put[j]&&inv.owned[j]?1<<j:0),0)
+  const bikes=h.vehicles.reduce((bits,v,j)=>bits|(v?1<<j:0),0)
+  const awards=inv.cups.slice(0,6).map((id,j)=>[id,galleryMetals.indexOf(h.awards[j][1])])
+  return {track:n,level:h.level,privateHome:!personal(n),decor,bikes,awards}
+ }
+ function guestScene(v,spot){
+  const {decor,bikes,awards}=v.display
+  return {i:model50(v.track),level:v.level,mode:spot===4?'garageRoom':'lounge',
+   cam:spot===4?0:spot-1,inv:{put:FURN.map((_,j)=>!!(decor&(1<<j)))},
+   vehicles:STORE50.slice(0,4).map((_,j)=>!!(bikes&(1<<j))),
+   awards:awards.map(([id,m])=>[TOUR50[id-50].name,galleryMetals[m]])}
+ }
+ function chooseInvite(v){
+  galleryTicket=v.ticket;show(v.mine?'visitManage':v.guestView?'visitHouse':'visitOffer')
+ }
+ function visitBack(){
+  if(galleryWaiting)return
+  const t=activeTicket()
+  if(view==='visitHouse'&&t){
+   if(t.mine)queueVisit('visitView',{ticket:t.ticket,spot:0})
+   else show('visitExit')
+   return
+  }
+  const route={visitExit:'visitHouse',visitManage:'visitSent',visitOffer:'visitInbox',visitPick:'visitSelect',visitConfirm:'visitPick',
+   visitInbox:'visitHub',visitSent:'visitHub',visitSelect:'visitHub',visitHub:'lobby'}
+  show(route[view]||'lobby')
+ }
+ function queueVisit(action,params){
+  if(galleryWaiting||!race||racePhase!=='lobby')return
+  galleryWaiting=true;galleryTask={action,params};notes='';onlineMsg=''
+  refresh();sendVisit()
+ }
+ function sendVisit(){
+  if(!galleryTask||sending||!race)return
+  const {action,params}=galleryTask;galleryTask=null
+  live(action,params)
+ }
+ function visitReply(action,params){
+  if(racePhase!=='lobby'){clearInvitations();return}
+  if(action==='invite'){
+   galleryWaiting=false
+   const v=myGuests().find(g=>g.peer===params.to)
+   if(!v)return show('visitHub',0,'Invito non disponibile.')
+   galleryTicket=v.ticket;show('visitManage',0,'Invito inviato a '+v.peer)
+   return
+  }
+  if(action==='endVisit'){
+   galleryWaiting=false;galleryTicket=''
+   show('visitHub',0,'Invito chiuso.')
+   return
+  }
+  if(action==='acceptVisit'||action==='visitView'){
+   galleryWaiting=false;galleryTicket=params.ticket
+   show(action==='visitView'&&!params.spot?'visitManage':'visitHouse')
+  }
+  const v=activeTicket()
+  if(['visitManage','visitOffer','visitExit','visitHouse'].includes(view)&&!v){
+   galleryWaiting=false;galleryTicket=''
+   show('visitHub',0,'La visita è terminata o l’invito è scaduto.')
+  }else if(view==='visitHouse'&&v&&(!v.display||(!v.mine&&!v.guestView))){
+   show('visitHub',0,'La visita non è più attiva.')
+  }
+ }
+ function watchVisits(){
+  if(!race||racePhase!=='lobby')return
+  const v=activeTicket()
+  if((view==='visitHouse'||view==='visitExit')&&(!v||Date.now()+roomOffset>=v.expires||Date.now()-networkAge>15000)){
+   galleryAway=Date.now();galleryWaiting=false;galleryTask=null
+   if(race.visits)race.visits=race.visits.filter(x=>x.ticket!==galleryTicket)
+   galleryTicket='';show('visitHub',0,'Visita interrotta. Verifica la connessione.')
+  }
+  sendVisit()
+ }
+ function visitOptions(add,paginate){
+  let title='Visite',subtitle='Stanza '+race.code,inside=null,note=onlineMsg||notes
+  const back=()=>add('Indietro','',visitBack)
+  const inbox=received(),outbox=myGuests(),v=activeTicket()
+  const mine=knownHomes(),guests=race.roster.filter(a=>a[0]!==race.me)
+  const action=(key,extra={})=>queueVisit(key,{ticket:v.ticket,...extra})
+  const link=()=>show('visitHub')
+  if(view==='visitHub'){
+   subtitle='Invita un pilota della stanza o accetta un invito.'
+   add('Inviti ricevuti',inbox.length?inbox.length+' da aprire':'Nessuno',()=>show('visitInbox'),!!inbox.length)
+   add('Invita a casa',mine.length+' disponibili',()=>show('visitSelect'),!inbox.length)
+   if(outbox.length)add('I miei ospiti',outbox.filter(x=>x.guestView).length+' in casa',()=>show('visitSent'))
+   add('Torna alla lobby','Stanza '+race.code,()=>show('lobby'))
+   if(!note)note='Le visite durano al massimo 30 minuti e terminano con la partenza o lasciando la stanza.'
+  }else if(view==='visitSelect'){
+   title='Scegli una casa';subtitle=mine.length?'Gli amici vedranno solo gli oggetti esposti.':'Dal rifugio, costruisci almeno la casa piccola in Case e terreni.'
+   if(mine.length)paginate(mine,5,g=>add(stageTitle(g.num),STEPS50[houseLevel(g.num)],()=>{galleryHome=g.num;show('visitPick')}))
+   back()
+  }else if(view==='visitPick'){
+   title='Chi inviti?';subtitle=guests.length?stageTitle(galleryHome):'Comunica il codice '+race.code+' ai tuoi amici e attendi che entrino.'
+   if(guests.length)paginate(guests,6,([name])=>{
+    const existing=outbox.find(e=>e.peer===name)
+    add(name,existing?existing.guestView?'In visita':'Invitato':'Scegli',()=>{if(existing)return chooseInvite(existing);galleryPeer=name;show('visitConfirm')},false,!!existing)
+   })
+   back()
+  }else if(view==='visitConfirm'){
+   title='Invita '+galleryPeer;subtitle=stageTitle(galleryHome)
+   const h=estate(galleryHome)
+   add('Invia invito','Solo a questo pilota',()=>queueVisit('invite',{to:galleryPeer,...exhibition(galleryHome)}),true)
+   back()
+   note=note||'Condividi gli arredi in vista, '+h.awards.length+' coppe e '+h.vehicles.filter(Boolean).length+' mezzi. Il tuo nome e il saldo restano privati.'
+  }else if(view==='visitInbox'||view==='visitSent'){
+   const receivedHere=view==='visitInbox',list=receivedHere?inbox:outbox
+   title=receivedHere?'Inviti ricevuti':'I miei ospiti'
+   subtitle=list.length?'Scegli un pilota.':'Nessun invito attivo.'
+   if(list.length)paginate(list,5,o=>add(o.peer,o.guestView?galleryNames[o.guestView]:'Tappa '+o.track,()=>chooseInvite(o),false,!!o.guestView))
+   if(!receivedHere)add('Invita ancora','Altri piloti',()=>show('visitSelect'))
+   back()
+  }else if(!v){
+   subtitle='Invito scaduto.';add('Visite','Indietro',link)
+  }else if(view==='visitOffer'){
+   title='Invito di '+v.peer;subtitle=stageTitle(v.track)+' · '+STEPS50[v.level]
+   const busy=inbox.find(x=>x.guestView&&x.ticket!==v.ticket)
+   if(busy)add('Visita in corso',busy.peer,()=>chooseInvite(busy))
+   else add('Accetta ed entra','Salotto',()=>action('acceptVisit'),true)
+   add('Rifiuta','Chiudi invito',()=>action('endVisit'))
+   back()
+   if(!note)note='Puoi esplorare la casa senza modificare nulla. Il proprietario vedrà in quale stanza sei.'
+  }else if(view==='visitManage'){
+   title=v.peer;subtitle=stageTitle(v.track)+' · '+(v.guestView?'In visita':'Invito in attesa')
+   if(v.guestView)add('Raggiungi ospite',galleryNames[v.guestView],()=>action('visitView',{spot:v.guestView}),true)
+   add('Invita ancora','Altri piloti',()=>{galleryHome=v.track;show('visitPick')})
+   add(v.guestView?'Termina visita':'Revoca invito','Solo questo pilota',()=>action('endVisit'))
+   add('Torna alla lobby','Stanza '+race.code,()=>show('lobby'))
+   if(v.guestView)note='Il tuo ospite è qui · '+galleryNames[v.guestView]
+  }else if(view==='visitExit'){
+   title='Lasci la casa?';subtitle='Per tornare servirà un nuovo invito.'
+   add('Resta qui','Torna alla visita',()=>show('visitHouse'),true)
+   add('Esci dalla casa','Visite',()=>action('endVisit'))
+  }else if(view==='visitHouse'&&v.display){
+   const spot=(v.mine?v.hostView:v.guestView)||1,other=v.mine?v.guestView:v.hostView
+   inside=guestScene(v,spot)
+   title=v.mine?'La tua casa':'Casa di '+v.peer
+   subtitle=stageTitle(v.track)+' · '+galleryNames[spot]
+   for(let j=1;j<=4;j++){
+    const info=['',FURN.filter((_,idx)=>inside.inv.put[idx]).length+' arredi',inside.awards.length+' coppe','Panorama',inside.vehicles.filter(Boolean).length+' mezzi'][j]
+    add(galleryNames[j],j===spot?'Qui':info,()=>{if(j!==spot)action('visitView',{spot:j})},false,j===spot)
+   }
+   if(other&&other!==spot)add('Raggiungi',galleryNames[other],()=>action('visitView',{spot:other}))
+   add(v.mine?'Gestisci ospite':'Lascia la casa',v.mine?v.peer:'Uscita',visitBack)
+   if(!note)note=other?(other===spot?v.peer+' è qui con te.':v.peer+' · '+galleryNames[other]):'Visita libera · Scegli una stanza.'
+  }
+  if(galleryWaiting)note='Aggiorno la visita…'
+  return {title,subtitle,note,inside}
+ }
+
 
  function leaveRace(){
-  const old=race
+  const old=race;clearInvitations()
   ++requestSerial;race=null;roomResult=null;racePhase='';freezeUntil=0;liveBoard=false;runners.clear();s.remoteRace=false;onlineMsg=''
   sending=false
   if(old){villageAPI('leave',{code:old.code}).catch(()=>{});activeRun=null;sceneReady=armed=false;finished=null}
@@ -18137,6 +18309,7 @@ function openClub(){
     need50(a.track).catch(()=>feedback('Caricamento non riuscito. Riprova con Pronto.'))
     villageAPI('map',{track:a.track}).then(applyMap).catch(()=>{})
    }
+   if(a.start)clearInvitations()
    if(a.start&&racePhase==='lobby'){
     racePhase='count';blink=Math.ceil((a.start-a.now)/1000);liveBoard=false;show('lobby')
    }
@@ -18149,11 +18322,14 @@ function openClub(){
    }
    for(let name of runners.keys())if(!a.close.some(z=>z[0]===name))runners.delete(name)
    if(racePhase==='finish'&&a.roster[a.rank-1]?.[3])racePhase='podium'
+   visitReply(action,params)
    if(!prev)show('lobby')
-   else if(!playing&&['lobby','result','standings','home'].includes(view))refresh()
+   else if(!playing&&(visitPage()||['lobby','result','standings','home'].includes(view)))refresh()
   }catch(e){
    if(serial!==requestSerial)return
    sending=false;onlineMsg=netError(e)
+   if(action!=='sync')galleryWaiting=false
+   if(visitPage()&&[403,404,409].includes(e.status)&&['sync','visitView','acceptVisit'].includes(action)){galleryWaiting=false;show('visitHub',0,onlineMsg)}
    if(!prev)feedback(onlineMsg)
    else if(!playing)refresh()
   }finally{if(serial===requestSerial)nextSync=Date.now()+(racePhase==='race'?780:racePhase==='finish'?630:1900)}
@@ -18170,6 +18346,7 @@ function openClub(){
  }
  function netFrame(t){
   if(!race)return
+  watchVisits()
   if(racePhase==='count'){
    const left=Math.max(0,Math.ceil((race.start-Date.now()-roomOffset)/1000))
    if(left!==blink){blink=left;refresh()}
