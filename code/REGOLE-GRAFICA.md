@@ -15,7 +15,9 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 
 La Grande avventura percorre le tappe dalla 1 alla 50. La stessa selezione è suddivisa in dieci campionati tematici oppure in quattro gruppi di difficoltà. I tracciati oltre la cinquantesima tappa sono archiviati. La mappa dei percorsi nel rifugio è il tavolo con dieci miniature, una per tema. Per selezionarle punta il controller e usa il grilletto o A.
 
-Le abitazioni occupano un lotto a lato della pista nelle tappe 1, 3, 10, 19, 20, 21, 28, 35, 42 e 47. Ogni acquisto cambia la geometria sul tavolo e in corsa. Il cartello deve essere leggibile dalla direzione di marcia. Controlla la vista dal manubrio prima di inserire ostacoli sul bordo. Le ruote e la moto modificano anche il mezzo in primo piano.
+Ogni tappa ha 12 terreni lungo la strada. Si possono anche selezionare i palazzi di Venezia e della tappa 39 che hanno una propria posizione nella scena. Sui palazzi compare una targa con il nome e il livello della proprietà. Conserva l'ordine degli edifici e gli identificativi dei terreni durante le revisioni. Le case nuove crescono dalle fondamenta alla dimora completa. Dal secondo livello si entra nel salotto e nel garage. Gli arredi, i trofei e i veicoli si gestiscono nel rifugio. Il cartello deve essere leggibile dalla direzione di marcia. Controlla la vista dal manubrio prima di inserire ostacoli sul bordo. Le ruote e la moto modificano anche il mezzo in primo piano.
+
+Il multiplayer presenta una gara a tempo su una tappa. Ogni stanza accetta fino a 100 iscritti e identifica chi corre con uno pseudonimo. Per non affollare la pista vengono disegnati al massimo otto avversari vicini senza collisioni fra giocatori. Il pannello Piloti mostra tutti gli iscritti e la classifica si può consultare dalla pausa o all'arrivo. La posizione dei rivali viene interpolata fra gli aggiornamenti di rete.
 
 I dati grafici sono distribuiti in pacchetti con il nome che dipende dal contenuto. Aggiorna la pagina e le sue sei dipendenze insieme. Conserva le dipendenze precedenti per i browser che hanno ancora una copia della vecchia pagina.
 

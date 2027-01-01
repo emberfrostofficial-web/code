@@ -268,6 +268,23 @@ body #hud #intro{left:clamp(14px,3vw,62px)!important;width:min(402px,calc(100vw 
 #vRestart{display:none!important}
 @media(max-height:710px){#vrDeck{padding:15px!important}#vrDeck #cLodge button{min-height:34px;padding:7px 9px}#vrDeck #vstatus{font-size:13px}#cLodge strong{font-size:24px}}
 @media(max-width:720px){body #hud #intro{top:auto!important;bottom:2dvh!important;max-height:72dvh;transform:none!important;left:50%!important;translate:-50% 0}}
+#vrDeck #cLodge[data-view=home] button{min-height:51px;font-size:17px;padding-inline:16px}
+#vrDeck #cLodge[data-view=home] .pick50{gap:7px}
+#vrDeck #cLodge .bank50 b{font-size:16px}
+#vrDeck #cLodge .bank50{margin-bottom:20px}
+#vrDeck #cLodge .hint50{margin-bottom:15px}
+#vrDeck #cLodge button.sel{background:#145a57}
+#vrDeck #cLodge .pick50 button.win{background:#ffbf69;color:#271c0c}
+#vrDeck #cLodge button:focus-visible{outline:2px solid #fff}
+#vrDeck #cLodge[data-view=map] .hint50{margin-bottom:0}
+#vrDeck #cLodge[data-view=map] .note50{font-size:13px}
+#vrDeck #vrActions:has(#vrStart[hidden]){display:none}
+#vrDeck #cLodge .note50{margin-top:14px}
+@media(min-height:820px) and (min-width:1060px){#vrDeck{padding:27px!important}#vrDeck #cLodge strong{font-size:32px}}
+#vrDeck #cLodge[data-view=roomCode] .pick50{grid-template-columns:repeat(3,1fr)}
+#vrDeck #cLodge[data-view=roomCode] button{justify-content:center;min-height:44px;font-size:17px}
+#vrDeck #cLodge[data-view=roomCode] button:last-child{grid-column:span 3}
+#vrDeck #cLodge[data-view=roomCode] button .sub50{display:none}
 </style>
 </style><style>#medals{max-height:34vh;overflow:auto}#medals button{min-width:32px}#vrDeck #vstage{max-width:100%}</style></head>
 <body><canvas id="view"></canvas><div id="veil"></div><div id="flash"></div><div id="portal"></div>
@@ -4500,7 +4517,7 @@ function race(T,W,sim){
  function tick(dt,input){
   const climate=forecast(s.time,s.ground.y,input.skyMode||0)
   for(const q of riders)q.grip=q.e.depth?1:climate.grip; if(s.wheels==='ice')s.grip=1
-  drafting(dt)
+  if(!s.remoteRace)drafting(dt)
   let old=s.lap
   if(input.fast)test=true
   for(let o of edges[9].hazards){
@@ -4516,6 +4533,7 @@ function race(T,W,sim){
   let player=progress(s),rank=1
   for(let b of bots){
    const q=b.s
+   if(s.remoteRace)continue
    b.near=0
    if(!s.roam&&q.e===s.e&&abs(q.d-s.d)<5.2&&!q.air&&!s.lane)b.near=s.x>0?-1.03:1.03
    else for(const other of bots)if(other!==b&&other.s.e===q.e&&other.s.d>q.d&&other.s.d-q.d<4&&abs(q.x-other.s.x)<.72){b.near=other.s.x>0?-1:1;break}
@@ -4533,9 +4551,9 @@ function race(T,W,sim){
     }
    }else if(!s.roam&&!b.ahead&&diff>3.1)b.ahead=true
   }
-  separateAir()
+  if(!s.remoteRace){  separateAir()
   for(let i=0;i<riders.length-1;i++)for(let j=i+1;j<riders.length;j++)collide(riders[i],riders[j],i*9+j)
-  stat.position=s.rank=rank;duelTick(delta)
+  stat.position=s.rank=rank;duelTick(delta)}else{stat.position=s.rank||1}
   if(s.lap!==old){
    for(let f of W.net.fractures){f.split=0;f.opened=false}
    stat.finishPos=rank;stat.last=5.1;stat.lapTime=allTime-lapStart
@@ -16947,6 +16965,119 @@ vec3 veniceLustre(VSurface s,vec3 E,vec3 L,vec3 p,vec3 localPos,float room,float
  return {render,sync,approach,stat,bank,cell,swatch,pose,common,chosen}
 }
 
+// A room at player scale. Assemble the static furnishings into one indexed mesh per visit.
+function residenceScene(factory,home){
+ const group=new T.Group(),{i,mode,inv,level,vehicles,awards}=home
+ const garage=mode==='garageRoom',on=inv.put,teal=0x187270,dark=0x172b33,oak=0x874624,light=0xffecc4,gold=0xf9b446,red=0xbc372a
+ const wall=[0x476259,0x964748,0x396581,0x156c79,0x813b30,0x474e7e,0x22615b,0x944044,0x594879,0x47346d][i]
+ const z=-3.73,F=-1.48
+ const a=factory.model(garage?'Garage':'Salotto',(b,o,cy,tip,tor,bar)=>{
+  for(let j=0;j<20;j++)b(garage?j%2?0x55616b:0x505c63:j%2?0x935735:0xa66940,0,F-.057,z+j*.392,10,.1,.389)
+  b(garage?dark:wall,0,.24,z-.146,10,3.8,.22)
+  b(garage?dark:wall,0,.24,4.05,10,3.8,.18)
+  b(0x643822,0,2.1,0,10,.15,8.3)
+  for(let k of [-1,1]){
+   b(garage?dark:wall,4.94*k,.19,0,.22,3.68,8.2)
+   for(let q=0;q<7;q++)b(0x563325,k*4.74,.19,-3.39+q*1.14,.19,3.6,.141)
+   for(let y of [-1.34,-.67,1.56,1.87])b(0x613720,4.77*k,y,0,.18,.097,8)
+   for(let j of [-3.6,-1.7,.3,2.36])b(0x583524,0,1.889,j,10,.21,.18)
+   for(let x of [-4.6,-2.41,.03,2.58,4.62])b(0x472e1f,x,.2,k>0?3.9:z,.121,3.64,.15)
+   for(let y of [-1.34,-.76,1.66])b(oak,0,y,k>0?3.9:z,9.83,.112,.22)
+   b(0x543328,2.68*k,-.1,3.85,1.58,2.76,.11)
+   for(let j of [-1,1])b(oak,2.68*k+j*.75,-.1,3.73,.098,2.85,.13)
+   o(gold,k*2.7+.55,-.12,3.71,.072,.072,.08)
+  }
+  for(let k=-2;k<=2;k++){
+   let x=k*1.73
+   cy(dark,x,1.59,-1.61,.018,.48);tip(gold,x,1.34,-1.61,.203,.208);o(light,x,1.24,-1.61,.099,.063,.099)
+  }
+  if(garage){
+   for(let col=0;col<4;col++){
+    const x=(col-1.5)*2.22,zz=-2.51+(col%2?.28:0),accent=[teal,0x3988d3,0xffac20,red][col]
+    b(0x203744,x,.13,z,2.031,2.6,.16);b(accent,x,.78,z+.09,2.02,.108,.13)
+    for(let n=0;n<11;n++)b(0x354956,x-.88+.174*n,-.458,z+.09,.047,1.98,.034)
+    b(0x132129,x,F+.039,zz,2.103,.14,1.18);b(accent,x,F+.119,zz,2.07,.043,1.152)
+    if(!vehicles[col])continue
+    let y=F+.48,motor=col===3
+    for(let k of [-1,1]){
+     for(let q of motor?[-.071,-.033,0,.033,.071]:[-.014,.014])tor(0x18202b,x+k*.592,y,zz+q,.326)
+     tor(accent,x+k*.592,y,zz+.056,.294)
+     for(let p=0;p<16;p++)bar(0x93aeb3,[x+k*.592,y,zz],[x+k*.592+.288*cos(p*.3927),y+.288*sin(p*.3927),zz],.007)
+     cy(dark,x+k*.592,y,zz,.049,.106)
+    }
+    const p=[[-.59,0],[.01,.082],[.39,.51],[-.2,.51],[.59,0],[.334,.741],[-.24,.592]].map(([u,v])=>[x+u,y+v,zz])
+    for(let [m,n] of [[0,1],[0,3],[1,2],[3,2],[1,3],[2,4],[2,5],[3,6]])bar(m===4||n===4?gold:accent,p[m],p[n],motor?.057:.029)
+    b(dark,x-.27,y+.628,zz,motor?.69:.252,.074,.203)
+    bar(dark,[x+.32,y+.748,zz-.276],[x+.32,y+.748,zz+.276],.022)
+    if(motor){o(red,x+.115,y+.48,zz,.274,.172,.177);b(0x44464b,x,y+.24,zz,.41,.268,.34);b(red,x+.48,y+.38,zz,.46,.05,.22);o(light,x+.455,y+.618,zz,.09,.106,.112)}
+    else{tor(0xdac597,x,y+.09,zz+.046,.11);bar(dark,[x-.02,y+.061,zz+.06],[x+.077,y+.174,zz+.06],.019)}
+   }
+   return
+  }
+  // Arched daylight window and the walnut trophy cabinet.
+  const X=-1.24
+  b(0x492d21,X,.36,z+.068,2.15,2.11,.105)
+  b(0x74c3df,X,.39,z+.14,1.92,1.87,.048)
+  o(light,X-.41,.879,z+.192,.205,.211,.01)
+  b(0x2d8197,X,-.409,z+.18,1.92,.211,.025)
+  for(let k=-3;k<=3;k++){
+   const h=.376+.235*cos(k*7.7)
+   b(i===6?(k%2?0xffbe86:0xf98058):0x306763,X+k*.259,-.29+h*.5,z+.196,.242,h,.015)
+   tip(i===6?red:0x1b5844,X+k*.259,-.29+h+.107,z+.196,.172,.222)
+  }
+  for(let dx of [-.968,0,.968])b(light,X+dx,.39,z+.221,.057,1.986,.063)
+  for(let y of [-.569,.562,1.351])b(light,X,y,z+.23,2.11,.062,.059)
+  b(0x40261c,1.33,.045,z+.128,2.443,2.688,.216)
+  for(let x of [.121,2.551])b(0x955734,x,.119,z+.284,.143,2.828,.45)
+  for(let y of [-1.29,-.461,.421,1.431]){b(oak,1.33,y,z+.31,2.591,.092,.52);b(gold,1.33,y+.043,z+.581,2.61,.024,.038)}
+  for(let j=0;j<awards.length;j++){
+   let x=.542+.781*(j%3),y=(j<3?.487:-.393),Z=z+.346,tone=String(awards[j][1]).toLowerCase(),color=tone.includes('oro')?gold:tone.includes('argent')?0xe2edff:0xca7138
+   b(dark,x,y+.074,Z,.47,.136,.303);cy(color,x,y+.25,Z,.045,.268)
+   for(let l=0;l<10;l++)cy(color,x,y+.369+l*.024,Z,.066+.128*Math.sqrt(l/9),.026)
+   for(let k of [-1,1])tor(color,x+.157*k,y+.473,Z,.091)
+   cy(light,x,y+.613,Z,.192,.032)
+  }
+  for(let j of [-1,1]){b(oak,1.334+j*.59,-.905,z+.327,1.14,.725,.18);o(gold,1.33+j*.148,-.922,z+.43,.044,.044,.033)}
+  if(on[0]){
+   b(0x562b23,-1.21,-1.284,-2.76,2.14,.226,.92)
+   b(0x9e352b,-1.21,-.968,-3.135,2.14,.967,.296,-.154)
+   for(let k of [-1,1]){
+    b(0xc85839,-1.21+k*.45,-1.119,-2.74,.895,.241,.75)
+    b(0x96332d,-1.21+k,.044-1.037,-2.76,.215,.48,.914)
+    b(k<0?teal:0xf4af42,-1.21+k*.574,-.788,-2.942,.45,.431,.184,-.266,.2*k,.16*k)
+   }
+  }
+  if(on[1]){
+   b(0x263e48,0,F+.006,-1.53,4.39,.021,2.62);b(0xb24b2c,0,F+.022,-1.53,4.16,.012,2.42)
+   for(let j=-4;j<5;j++)for(let k of [-1,1])b(light,j*.437,F+.034,-1.53+.992*k,.17,.007,.17,0,.785)
+  }
+  if(on[2]){cy(gold,-2.614,-.616,-2.39,.025,1.71);cy(dark,-2.614,-1.442,-2.39,.196,.066);cy(0xffcd6c,-2.614,.155,-2.39,.222,.33)}
+  if(on[3])for(let n=0;n<5;n++){
+   b(oak,3.56,F+.05+n*.492,z+.174,1.692,.073,.464)
+   for(let j=0;j<13;j++){const h=.244+.112*sin(j+2*n)**2;b([teal,red,light,gold][(j+n)%4],2.837+j*.117,F+.09+n*.492+h*.5,z+.168,.106,h,.29)}
+  }
+  if(on[4]){
+   cy(0xdda364,2.78,-1.17,-2.09,.254,.59)
+   for(let k=0;k<12;k++){let x=2.78+.22*cos(k*4.1),y=-.621+.51*sin(k*2.42),z=-2.09+.216*sin(k*4.1);bar(0x1a5d40,[2.78,-1.12,-2.09],[x,y,z],.019);o(k%2?0x40835a:0x73b444,x,y,z,.192,.151,.117)}
+  }
+  if(on[5]){cy(oak,-.435,-1.03,-1.522,.564,.085);cy(dark,-.435,-1.239,-1.522,.057,.436);cy(gold,-.435,-1.434,-1.522,.336,.045);cy(light,-.395,-.908,-1.433,.064,.148)}
+  if(on[6]){b(gold,3.59,1.103,z+.285,1.2,.791,.112);b(0x344c6c,3.59,1.1,z+.352,1.105,.697,.023);for(let n of [-1,0,1])tip(light,3.59+n*.245,1.044,z+.396,.211,.411)}
+  if(on[7]){b(oak,-3.272,-.844,-3.243,1.39,1.184,.644);b(dark,-3.272,-.889,-2.902,1.114,.866,.06);for(let n=-2;n<3;n++)tip(n%2?gold:red,-3.272+n*.146,-1.19,-2.815,.151,.419+.18*cos(n))}
+ })
+ group.add(a)
+ if(garage){
+  for(let k=0;k<4;k++){
+   const m=signBoard(group,STORE50[k][1],1.84,.351,vehicles[k]?'#ffde8a':'#738a98','#142933')
+   m.position.set((k-1.5)*2.22,1.027,z+.128)
+  }
+ }else{
+  awards.forEach(([name],j)=>{let m=signBoard(group,name,.694,.142,'#fff2b6','#172934');m.position.set(.542+.781*(j%3),j<3?.551:-.329,z+.61)})
+  let m=signBoard(group,'TROFEI   /   '+awards.length+' di 6',1.68,.243,'#ffd484','#173139')
+  m.position.set(1.33,1.56,z+.585)
+ }
+ return group
+}
+
 // Shared low-poly workshop. Each static assembly becomes a single indexed mesh.
 function cabinModels(){
  const form=new Map(),paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.08,side:T.DoubleSide})
@@ -17184,6 +17315,8 @@ function makeRefuge(factory,select,trigger){
  for(let j=0;j<450;j++)pts.push(9*sin(31*j),4.3*cos(6.191*j),-3.74-4.9*sin(.345*j)**2)
  snow.setAttribute('position',new T.Float32BufferAttribute(pts,3))
  let flakes=new T.Points(snow,new T.PointsMaterial({color:0xfffcf6,size:.019}));room.add(flakes)
+ const furniture=room.children.filter(o=>!o.isLight)
+ let interior=null,houseId='',blocked=false
  const face=document.createElement('canvas');face.width=1300;face.height=930
  const ctx=face.getContext('2d'),tex=new T.CanvasTexture(face);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  const menu=new T.Mesh(new T.PlaneGeometry(1.668,1.194),new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide}))
@@ -17202,13 +17335,21 @@ function makeRefuge(factory,select,trigger){
   label('VERTIGO    /    RIFUGIO',56,77,594,35,'#9bedd7');label(data.bank,740,77,510,37,'#ffc25a')
   label(data.title,56,157,1183,68,'#fff2dc')
   label(data.subtitle,56,212,1186,31,'#afc9df')
-  const rows=Math.ceil(list.length/2),step=Math.min(141,530/Math.max(1,rows))
+  if(data.atlas){
+   ctx.drawImage(data.atlas.canvas,235,230,830,507)
+   for(let p of data.atlas.spots)actions.push({x:235+p.x*830/900,y:230+p.y*507/550,w:p.w*830/900,h:p.h*507/550,key:p.key})
+   let w=1190/list.length
+   list.forEach((v,i)=>{let x=54+i*w;actions.push({x,y:741,w:w-9,h:69,key:i});box(x,741,w-9,69,14,over===i||v.win?'#ffbf6a':'#24485c')
+    label(v.text+'  '+v.sub,x+12,785,w-35,31,over===i||v.win?'#142738':'white')})
+   label(data.note,54,872,1190,31,'#ffd092');tex.needsUpdate=true;return
+  }
+  const keypad=data.title.startsWith('Codice '),columns=keypad?3:2,rows=Math.ceil(list.length/columns),step=Math.min(141,530/Math.max(1,rows))
   for(let [i,a] of list.entries()){
-   const x=48+610*(i%2),y=244+Math.floor(i/2)*step
-   actions.push({x,y,w:593,h:step-10,key:i})
+   const wide=keypad?387:593,x=48+(wide+17)*(i%columns),y=244+Math.floor(i/columns)*step
+   actions.push({x,y,w:wide,h:step-10,key:i})
    let hot=over===i||a.win
-   box(x,y,593,step-10,15,hot?'#ffbf6a':a.sel?'#1f736a':'#24485c')
-   label(a.text,x+21,y+step*.43,535,Math.min(39,step*.344),hot?'#162b36':'white')
+   box(x,y,wide,step-10,15,hot?'#ffbf6a':a.sel?'#1f736a':'#24485c')
+   label(a.text,x+21,y+step*(keypad?.56:.43),wide-54,Math.min(39,step*.344),hot?'#162b36':'white')
    label(a.sub||'',x+21,y+step*.43+Math.min(37,step*.32),536,Math.min(29,step*.266),hot?'#43331f':'#a8e7de')
   }
   label(data.note||'Punta il controller o avvicina la mano a un plastico',54,828,1190,32,'#ffd092')
@@ -17216,7 +17357,7 @@ function makeRefuge(factory,select,trigger){
   tex.needsUpdate=true
  }
  function hitTest(){
-  const found=ray.intersectObjects(menu.visible?(preview?[menu]:[...touch,menu]):touch,false)[0]
+  const found=ray.intersectObjects(menu.visible?(preview||blocked?[menu]:[...touch,menu]):touch,false)[0]
   if(!found)return null
   let id=found.object.userData.num
   if(id==null){
@@ -17228,20 +17369,43 @@ function makeRefuge(factory,select,trigger){
   return {i:id,v:found.point}
  }
  canvas.addEventListener('pointerdown',e=>{
-  if(xr.isPresenting||!cabin50?.active())return
+  if(blocked||xr.isPresenting||!cabin50?.active())return
   const rect=canvas.getBoundingClientRect()
   ray.setFromCamera({x:(e.clientX-rect.x)/rect.width*2-1,y:1-(e.clientY-rect.y)/rect.height*2},eye)
   const hit=hitTest();if(!preview&&hit?.i!=null){e.preventDefault();select(hit.i)}
  })
  function frame(t,xf,data,sel){
   const vr=xr.isPresenting,aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight),mobile=canvas.clientWidth<720
-  chosen=sel;menu.visible=vr;cursor.visible=false
+  chosen=sel;menu.visible=vr;cursor.visible=false;blocked=data.locked
+  const visit=data.inside,tag=JSON.stringify(visit)
+  if(tag!==houseId){
+   houseId=tag
+   if(interior){room.remove(interior);interior.traverse(m=>{m.geometry?.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose()}});interior=null}
+   for(let obj of furniture)obj.visible=!visit
+   if(visit){interior=residenceScene(factory,visit);room.add(interior)}
+   if(!visit){for(let o of highlights)o.visible=false}
+  }
+  if(visit){
+   menu.position.set(-1.28,-.022,-1.34);menu.rotation.y=.72;menu.scale.setScalar(.78)
+   let z=visit.cam===1?1.26:visit.cam===2?-1.31:0
+   interior.position.set(vr?-z:0,0,vr&&visit.cam?1.19:0)
+  }else{menu.position.set(0,.438,-1.913);menu.rotation.y=0;menu.scale.setScalar(1)}
+
   if(!vr){
    let target=mobile?V(0,-.39,-1.04):V(-Math.min(.84, .64*1280/Math.max(960,canvas.clientWidth)), -.185,-1.02)
    eye.aspect=aspect;eye.fov=mobile?61:50
    eye.position.set(target.x,mobile?2.16:.792,mobile?1.06:Math.max(1.151,3.35/aspect-.5))
    eye.lookAt(target)
    if(mobile)eye.rotateX(-.369)
+   if(visit){
+    const garage=visit.mode==='garageRoom',snap=visit.cam!==0
+    const f=snap?(visit.cam===1?1.29:-1.32):0,cover=mobile?0:Math.min(.49,435/canvas.clientWidth),m=mobile?0:(garage?4.61:snap?1.52:3.34)*cover/(1-cover)
+    const dist=garage?5.71:snap?2.36:4.04
+    eye.fov=mobile?78:Math.max(snap?53:58,2*Math.atan((garage?4.62:snap?1.52:3.49)/(dist*aspect*(1-cover)))*180/PI)
+    eye.position.set(f-m,.25,snap?-.672:garage?3.46:1.536)
+    eye.lookAt(V(f-m,mobile?-1.1:garage?-.38:snap?.1:-.25,-3.18))
+    if(mobile)eye.rotateX(-.37)
+   }
    eye.updateProjectionMatrix();eye.updateMatrixWorld()
   }else if(!wasXR){
    eye.position.setScalar(0);eye.rotation.set(0,0,0);eye.updateMatrixWorld();down=true
@@ -17266,6 +17430,7 @@ function makeRefuge(factory,select,trigger){
    for(let a of touch)a.visible=!preview
   }
   if(preview){preview.rotation.y=.59*sin(.65*sec);for(let a of highlights)a.visible=false}
+  if(visit){for(let obj of furniture)obj.visible=false}
   if(vr&&xf){
    room.updateMatrixWorld(true)
    const space=xr.getReferenceSpace(),inputs=Array.from(vrRun?.inputSources||[]).filter(s=>s.gamepad)
@@ -17280,7 +17445,7 @@ function makeRefuge(factory,select,trigger){
     let local=pose.transform
     ray.ray.origin.copy(local.position);ray.ray.direction.set(0,0,-1).applyQuaternion(new T.Quaternion().copy(local.orientation))
     let hit=hitTest()
-    if(s.gripSpace&&!preview){
+    if(s.gripSpace&&!preview&&!blocked){
      const hand=xf.getPose(s.gripSpace,space)
      if(hand){flat.copy(hand.transform.position);let j=touch.findIndex(m=>flat.distanceTo(m.position)<.202)
       if(j>=0)hit={i:j,v:flat.clone()}}
@@ -17311,13 +17476,23 @@ function openClub(){
  houseGroup.name='La mia casa';houseGroup.userData.centKeep=true;scene.add(houseGroup);if(centoWorld)centoWorld.chosen.push(houseGroup)
  const markup=(txt,tag,par,cls)=>{let el=document.createElement(tag);el.className=cls||'';el.textContent=txt;par.append(el);return el}
  const stageNum=()=>cupNow?.g?.num
- const refuge=makeRefuge(factory,i=>{if(!isBusy){picked=TOUR50[i+1];show('detail')}},k=>{if(k<0){if(!isBusy)show('home')}else data.buttons[k]?.fn()})
+ const refuge=makeRefuge(factory,i=>{if(!isBusy&&!race&&!confirm){picked=TOUR50[i+1];show('detail')}},k=>{if(k>=100&&!isBusy)markLot(k-100);else if(k<0){if(!isBusy)goBack()}else data.buttons[k]?.fn()})
+ function goBack(){
+  if(confirm){confirm=null;refresh();return}
+  if(race){show('lobby');return}
+  const link={roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
+  if(link[view]==='lounge'){inside('lounge');return}
+  show(link[view]||'home')
+ }
  function show(name,num=0,alert=''){
+  if(!race&&sending&&view!==name){requestSerial++;sending=false}
   view=name;page=num;notes=alert;confirm=null;memo='';refresh();$('intro').scrollTop=0
  }
  const oldGuard=()=>cupDb.selected===activePilot
  function startEdge(g,prologue=false){
-  raceStart(g.e,g.start);kit50(s,pilot())
+  raceStart(g.e,g.start);kit50(s,pilot());s.remoteRace=!!race
+  if(!race){for(let b of bots)if(b.model.rider.userData.remoteTag)b.model.rider.userData.remoteTag.visible=false}
+  if(!race&&personal(g.num))villageAPI('map',{track:g.num}).then(applyMap).catch(()=>{})
   if(g.i===8)s.adventure=true
   if(prologue)summitVR.begin()
   control.fast=false;practice=false;snap=dirty=true;vrSelect.value=prologue?'':String(g.i)
@@ -17396,6 +17571,7 @@ function openClub(){
   let tx=transition;if(!tx)return false
   transition=null
   if(tx.done){
+   if(race&&racePhase==='race'){racePhase='finish';nextSync=0;transmit()}
    finished=tx.done;activeRun=null;sceneReady=armed=false
    view='result';memo=notes='';confirm=null
    switchPlay(false);refuge.reset();refresh()
@@ -17421,6 +17597,7 @@ function openClub(){
  }
  function start(){
   if(isBusy)return
+  if(race){if(racePhase==='race'&&sceneReady)resume();return}
   if(sceneReady&&oldGuard()&&view==='home')resume()
   else if(view==='detail'||view==='result')prepare(picked,null,true)
   else if(view==='home'&&cash().saved)prepare(plan(cash().saved.id),cash().saved,true)
@@ -17450,11 +17627,11 @@ function openClub(){
  }
  function refresh(){
   if(!panel||!cupPlayer())return
-  if(!oldGuard()){
+  if(!oldGuard()){maps.clear();houseKey='';requestSerial++;race=null;s.remoteRace=false;
    activeRun=finished=confirm=null;sceneReady=false;activePilot=cupDb.selected;view='home';notes='';page=0
   }
   const w=cash(),valid=sceneReady&&oldGuard(),save=w.saved
-  let title='Il rifugio',subtitle='Scegli una miniatura sul tavolo o una gara dal menu.',note=notes,items=[],nav=[],plot=null
+  let title='Il rifugio',subtitle='Scegli una miniatura sul tavolo o una gara dal menu.',note=notes,items=[],nav=[],plot=null,atlas=null,insideView=null
   const add=(text,sub,fn,win=false,sel=false)=>items.push({text,sub,fn,win,sel})
   const back=()=>show('home')
   function paginate(list,rows,fn){
@@ -17471,27 +17648,165 @@ function openClub(){
   if(isBusy){
    title='Preparo il percorso';subtitle='Carico i modelli e le texture della gara.';note='Il saldo e i progressi sono salvati.'
   }else if(confirm){
-   title=confirm.text;subtitle=confirm.sub;let old=confirm
+   if(['furnish','display'].includes(view))insideView=estate(town);title=confirm.text;subtitle=confirm.sub;let old=confirm
    add('Conferma','',()=>old.fn(),true);add('Annulla','',()=>{confirm=null;refresh()})
+  }else if(race){
+   const code=race.code,N=race.roster.length,my=race.roster.find(a=>a[0]===race.me),started=race.start
+   title='Stanza '+code;subtitle=stageTitle(race.track)+' · '+N+'/100'
+   note=onlineMsg||('Tu sei '+race.me+' · '+(race.host?'Organizzatore':'Pilota'))
+   const leave=()=>add('Esci dalla stanza','Rifugio',leaveRace)
+   if(view==='standings'){
+    title=started?'Classifica live':'Piloti'
+    paginate(race.roster,6,([name,ok,prog,time],idx)=>add((idx+1)+'   '+name,started?time?cupSeconds(time):Math.round(prog/10)+'%':ok?'Pronto':'In attesa',()=>show('lobby'),false,name===race.me))
+    add('Indietro','Stanza '+code,()=>show('lobby'))
+   }else if(racePhase==='count'){
+    title='Via tra '+Math.max(blink,0)+' s'
+    subtitle=stageTitle(race.track)
+    note=xr.isPresenting?'Alla partenza, afferra il manubrio e premi A.':'Preparati. Tieni premuto W per accelerare.'
+    leave()
+   }else if(racePhase==='lobby'){
+    const ready=race.roster.filter(a=>a[1]).length
+    add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!sending){onlineMsg='Preparo il percorso…';refresh();live('ready',{ready:!my?.[1]})}},!my?.[1],!!my?.[1])
+    if(race.host)add('Avvia la gara','Minimo 2 pronti',()=>live('start'),ready===N&&N>=2)
+    add('Piloti',N+' in attesa',()=>show('standings'));leave()
+   }else{
+    title=racePhase==='race'?'Gara in pausa':racePhase==='finish'?'Registro l’arrivo':race.rank+'º su '+N
+    if(racePhase==='race')add('Riprendi','Il tempo continua',resume,true)
+    else note=onlineMsg||('Tempo '+(my?.[3]?cupSeconds(my[3]):'…')+' · +'+(finished?.coins||0)+' monete')
+    add('Classifica',race.rank+'º / '+N,()=>show('standings'))
+    leave()
+   }
   }else if(view==='home'){
+   title='Il rifugio';subtitle='Scegli una modalità o un mondo sul tavolo.'
    if(valid){
-    title=s.time?'Pausa':'Pronto a partire'
-    subtitle=(indexByNum(nextNum())?.name||'Funivia')+' · '+(activeRun.index+1)+' di '+plan(activeRun.id).ids.length
+    title='Pausa';subtitle=stageTitle(nextNum())
     add(s.time?'Riprendi':startLabel,activeRun.points+' pt · +'+activeRun.coins+' monete',resume,true)
     add('Ricomincia tappa',stageNum()||'01',()=>{startEdge(indexByNum(nextNum()),!!summitVR.active);resume()})
    }else if(save){
     let t=plan(save.id)
     add('Continua',t.name+' · '+(save.index+1)+'/'+t.ids.length,()=>prepare(t,save,true),true)
    }
-   add('Grande avventura','50 tappe',()=>select(TOUR50[0]),!valid&&!save)
+   add('Gioca','Solo',()=>show('playMode'),!valid&&!save)
+   add('Multiplayer','Fino a 100',()=>show('online'))
+   add('Case e terreni',ordered.filter(v=>houseLevel(v.num)).length+' case',()=>show('housing'))
+   add('Officina','Bici e moto',()=>show('shop'))
+   add('Profilo','Trofei e opzioni',()=>show('profile'))
+   if(lastScore&&valid)note='Tappa '+lastScore.num+' · '+lastScore.points+' punti · +'+lastScore.coins+' monete'
+  }else if(view==='profile'){
+   title='Profilo';subtitle=pilot().name
+   add('Trofei e record',Object.keys(w.best).length+' coppe',()=>show('scores'))
+   add('Opzioni','Pilota e comandi',()=>show('opts'))
+   if(!xr.isPresenting)add('Classifiche','Locale e mondiale',()=>$('cupBtn').click())
+   add('Indietro','Rifugio',back)
+  }else if(view==='playMode'){
+   title='Gioca da solo';subtitle='Scegli la tua corsa.'
+   add('Grande avventura','50 tappe',()=>select(TOUR50[0]),true)
    add('Campionati a tema','10 mondi',()=>show('theme'))
    add('Difficoltà','4 livelli',()=>show('level'))
    add('Gara libera','Scegli tappa',()=>show('solo'))
-   add('Officina','Bici, ruote e moto',()=>show('shop'))
-   add('Case',Object.keys(w.lots).length+' / 10',()=>show('homes'))
-   add('Trofei e record',Object.keys(w.best).length+' coppe',()=>show('scores'))
-   add('Opzioni',w.cap?'Limite 55':'Pilota e comandi',()=>show('opts'))
-   if(lastScore&&valid)note='Tappa '+lastScore.num+' · '+lastScore.points+' punti · +'+lastScore.coins+' monete'
+   add('Indietro','Rifugio',back)
+  }else if(view==='online'){
+   title='Multiplayer';subtitle='Gare a tempo con partenza comune. Fino a 100 piloti per stanza.'
+   add('Entra con codice','6 cifre',()=>{lobbyDigits='';show('roomCode')})
+   add('Trova partita','Stanze aperte',()=>{feedback('Cerco partite…');live('list')},true)
+   add('Crea partita','Scegli la tappa',()=>{browserMode='host';show('zones')})
+   add('Indietro','Rifugio',back)
+   if(!note)note='Chi entra condivide uno pseudonimo, la posizione in gara e il tempo. I rivali vicini non causano collisioni.'
+  }else if(view==='roomCode'){
+   title='Codice   '+lobbyDigits.padEnd(6,'·');subtitle='Inserisci le sei cifre della stanza.'
+   for(let d of [1,2,3,4,5,6,7,8,9,0])add(String(d),'',()=>{if(lobbyDigits.length<6){lobbyDigits+=d;feedback('')}})
+   add('Cancella','',()=>{lobbyDigits=lobbyDigits.slice(0,-1);feedback('')})
+   add('Entra','',()=>{if(lobbyDigits.length===6){feedback('Entro…');live('join',{code:lobbyDigits})}else feedback('Mancano '+(6-lobbyDigits.length)+' cifre')},lobbyDigits.length===6)
+   add('Indietro','',()=>show('online'))
+  }else if(view==='rooms'){
+   title='Stanze aperte';subtitle=rooms.length?'Scegli la gara a cui unirti.':'Nessuna gara in attesa. Creane una per i tuoi amici.'
+   if(rooms.length)paginate(rooms,5,x=>add('#'+x.code+' · '+x.total+'/100',stageTitle(x.track),()=>{feedback('Entro…');live('join',{code:x.code})}))
+   add('Aggiorna','Cerca ancora',()=>live('list'))
+   add('Crea partita','Nuova stanza',()=>{browserMode='host';show('zones')})
+   add('Indietro','Multiplayer',()=>show('online'))
+  }else if(view==='hosting'){
+   title='Crea partita';subtitle=stageTitle(pickedTrack)
+   add('Apri la stanza','Pubblica · 100 posti',()=>{feedback('Preparo il percorso…');live('create',{track:pickedTrack})},true)
+   add('Cambia tappa','Indietro',()=>show('tracks'))
+   add('Rifugio','Annulla',back)
+   if(!note)note='Comunica il numero della stanza agli amici. La gara inizia quando tutti sono pronti.'
+  }else if(view==='zones'||view==='tracks'){
+   const hosting=browserMode==='host'
+   if(view==='zones'){
+    title='Scegli il mondo';subtitle=hosting?'Dove vuoi gareggiare?':'In quale zona vuoi abitare?'
+    paginate(themes,5,(t,i)=>add(t.name,t.ids.length+' tappe',()=>{pickedTrack=t.ids[0];show('tracks')}))
+    add('Indietro',hosting?'Multiplayer':'Case',()=>show(hosting?'online':'housing'))
+   }else{
+    const t=themes[model50(pickedTrack)]
+    title=t.name;subtitle=hosting?'Scegli la pista per la gara.':'Scegli una tappa per aprire la mappa dei terreni.'
+    paginate(t.ids,6,n=>add(stageTitle(n),hosting?rank(n):houseLevel(n)?'Di proprietà':'Mappa',()=>{pickedTrack=n;if(hosting)show('hosting');else selectMap(n)}))
+    add('Indietro','Mondi',()=>show('zones',Math.floor(t.idx/6)))
+   }
+  }else if(view==='housing'||view==='homes'){
+   title='Case e terreni';const list=ordered.filter(v=>houseLevel(v.num))
+   subtitle=list.length?'Hai '+list.length+(list.length===1?' proprietà.':' proprietà.'):'Costruisci la prima casa con le monete delle gare.'
+   if(w.pending)add('Riprendi','Pagamento sospeso',()=>construct(true),true)
+   if(list.length)add('Entra in casa','Le mie case',()=>list.length===1?enterHome(list[0].num):show('owned'),true)
+   add('Cerca terreno','Mappa online',()=>{browserMode='buy';show('zones')},!list.length)
+   add('Indietro','Rifugio',back)
+   if(!note)note='12 terreni per tappa, più i palazzi disponibili. La mappa mostra lo pseudonimo. Gli arredi restano in questo browser.'
+  }else if(view==='owned'){
+   title='Le mie case';subtitle='Scegli una proprietà.'
+   paginate(ordered.filter(v=>houseLevel(v.num)),5,g=>add(stageTitle(g.num),STEPS50[houseLevel(g.num)],()=>enterHome(g.num)))
+   add('Indietro','Case',()=>show('housing'))
+  }else if(view==='map'){
+   const list=maps.get(town),occupant=list?.find(o=>o.slot===lot),mine=personal(town)
+   title=(page?'Palazzo ':'Lotto ')+slotName(lot);subtitle=stageTitle(town)+'  ·  '+(page+1)+'/'+(1+Math.ceil(blocks(town).length/12))
+   atlas=miniMap(town)
+   if(list){
+    if(occupant?.mine)add('Casa','Entra',()=>enterHome(town),true)
+    else if(occupant)add('Occupato',occupant.name,()=>feedback('Scegli un terreno verde.'))
+    else if(mine)add('La mia casa',slotName(mine.slot),()=>enterHome(town))
+    else if(w.pending)add('Riprendi','Pagamento sospeso',()=>construct(true))
+    else add(localLevel(town)?'Trasferisci qui':'Acquista',localLevel(town)?'Gratis':cost50(model50(town),0)+' monete',()=>construct(),true)
+   }
+   if(blocks(town).length){
+    add(page?'← Prima':'Palazzi →','',()=>mapPage(page? page-1:1))
+    add(page?'Dopo →':'Aggiorna','',()=>page?mapPage(page+1):selectMap(town))
+   }else add('Aggiorna','Terreni',()=>selectMap(town))
+   add('Indietro','',()=>{browserMode='buy';pickedTrack=town;show('tracks')})
+   if(!note)note='Verde libero  ·  Rosa occupato  ·  Azzurro tuo  ·  Una casa per tappa'
+  }else if(view==='residence'){
+   const level=houseLevel(town),mine=personal(town)
+   title=stageHouse(town);subtitle='Tappa '+town+'   ·   '+STEPS50[level]+(mine?'   ·   '+slotName(mine.slot):'   ·   Privata')
+   plot=[model50(town),level]
+   if(level>=2)add('Entra in casa','Arredi e coppe',()=>inside('lounge'),true)
+   if(level>=2)add('Garage','I tuoi mezzi',()=>inside('garageRoom'))
+   if(level<4)add(STEPS50[level+1],cost50(model50(town),level)+' monete',()=>mine?construct():show('parcel',privateZone(town)),level===1)
+   add(mine?'Mappa':'Trasferisci online',mine?'Il quartiere':'Scegli il terreno',()=>selectMap(town))
+   add('Corri qui',stageTitle(town),()=>select(solo(town)))
+   add('Indietro','Le mie case',()=>show('housing'))
+   if(level===1&&!note)note='Completa la casa piccola per poter entrare.'
+  }else if(['lounge','garageRoom','furnish','display'].includes(view)){
+   insideView=estate(town)
+   const inv=inventory(town)
+   title=nickname();subtitle=stageHouse(town)+' · '+STEPS50[houseLevel(town)]
+   const lookAround=()=>add('Cambia vista',['Salotto','Vetrina','Finestra'][interiorCam],()=>{interiorCam=(interiorCam+1)%3;refresh()})
+   if(view==='lounge'){
+    add('Arreda','8 oggetti',()=>show('furnish'),true)
+    add('Esponi coppe',inv.cups.length+' / 6',()=>{interiorCam=1;show('display')})
+    add('Garage','Bici e moto',()=>inside('garageRoom'))
+    lookAround();add('Esci','Torna alla proprietà',()=>enterHome(town))
+   }else if(view==='furnish'){
+    title='Arreda';subtitle='Scegli, sistema o riponi un oggetto.'
+    paginate(FURN,4,([label,cost],i)=>add(label,inv.owned[i]?inv.put[i]?'Riponi':'Sistema':cost+' monete',()=>goods('item',i),false,!!inv.put[i]))
+    add('Indietro','Salotto',()=>inside('lounge'))
+   }else if(view==='display'){
+    const earned=TOUR50.filter(t=>w.best[t.id])
+    title='Le mie coppe';subtitle=earned.length?'Scegli fino a sei trofei da esporre.':'Completa un campionato per vincere la prima coppa.'
+    if(earned.length)paginate(earned,5,t=>add(t.name,inv.cups.includes(t.id)?'Riponi':'Esponi',()=>goods('cup',t.id),false,inv.cups.includes(t.id)))
+    add('Indietro','Salotto',()=>inside('lounge'))
+   }else{
+    title='Garage';subtitle='Scegli i mezzi da lasciare in vista.'
+    for(let i=0;i<4;i++){let [id,name]=STORE50[i],ok=w.unlocked[id]
+     add(name,ok?inv.park[id]===false?'Parcheggia':'Riponi':'Officina',()=>ok?goods('vehicle',id):show('shop'),false,ok&&inv.park[id]!==false)}
+    add('Salotto','Entra',()=>inside('lounge'));add('Esci','Proprietà',()=>enterHome(town))
+   }
   }else if(view==='result'){
    title=finished.valid?(finished.record?'Nuovo record!':'Traguardo!'):'Arrivo in allenamento'
    subtitle=finished.name+' · '+finished.points+' pt · '+cupSeconds(finished.ms)
@@ -17531,17 +17846,13 @@ function openClub(){
    })
    add('Rifugio','Indietro',back)
    if(!note)note='Sport 62 · Gara 70 · Moto 82 km/h. Ghiaccio per aderenza, fuoco per scatto e NOS.'
-  }else if(view==='homes'){
-   title='Le tue case';subtitle='Costruisci a tappe e cerca il cartello con il tuo nome lungo il percorso.'
-   paginate(HOMES50,5,(name,i)=>add(name,STEPS50[w.lots[i]||0],()=>show('parcel',i),false,!!w.lots[i]))
-   add('Rifugio','Indietro',back)
   }else if(view==='parcel'){
    let level=w.lots[page]||0,t=TOUR50[1+page],n=plot50[page][0]
    title=HOMES50[page];subtitle='Tappa '+n+' · '+STEPS50[level]+' · '+level+'/4';plot=[page,level||1]
    if(level<4)add(STEPS50[level+1],cost50(page,level)+' monete',()=>take('lot',page,STEPS50[level+1],cost50(page,level)),true)
    else note='Casa completata!'
    add('Vai alla tappa',indexByNum(n).name.split(' · ').pop(),()=>select(solo(n)))
-   add('Altre case',t.name,()=>show('homes',Math.floor(page/5)));add('Rifugio','Indietro',back)
+   add('La mia proprietà',t.name,()=>enterHome(n));add('Rifugio','Indietro',back)
    if(!note)note=level?plaque(pilot()):'Anteprima delle fondamenta sul tavolo'
   }else if(view==='opts'){
    title='Opzioni';subtitle='I progressi sono salvati in questo browser per ogni pilota.'
@@ -17561,12 +17872,19 @@ function openClub(){
    add('Rifugio','Indietro',back)
   }
   if(!cupSaved)note='Memoria non disponibile. I progressi dureranno solo per questa sessione.'
-  data={title,subtitle,note,bank:pilot().name+'   ·   '+w.balance+' monete',buttons:items,plot}
+  data={title,subtitle,note,bank:pilot().name+'   ·   '+w.balance+' monete',buttons:items,plot,atlas,inside:insideView,locked:!!(race||confirm||atlas||insideView||isBusy)}
   $('vrDeck').classList.toggle('settings50',view==='opts')
   panel.replaceChildren()
   const bank=markup('','div',panel,'bank50')
   markup(pilot().name,'span',bank);markup('◉  '+w.balance+' monete','b',bank)
   markup(title,'strong',panel);markup(subtitle,'span',panel,'hint50')
+  panel.dataset.view=view
+  if(atlas){
+   const f=atlas.canvas;f.style.cssText='display:block;width:100%;border-radius:14px;cursor:pointer;margin:8px 0 12px'
+   f.onclick=e=>{const r=f.getBoundingClientRect(),x=(e.clientX-r.left)*f.width/r.width,y=(e.clientY-r.top)*f.height/r.height
+    const a=atlas.spots.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h);if(a)markLot(a.key-100)}
+   panel.append(f)
+  }
   let rows=markup('','div',panel,'pick50')
   for(let a of items){
    let b=markup('','button',rows,a.win?'win':a.sel?'sel':'')
@@ -17575,7 +17893,7 @@ function openClub(){
   }
   if(note)markup(note,'p',panel,'note50')
   $('play').hidden=true
-  vrStart.textContent='Entra nel rifugio VR'
+  $('vstatus').hidden=view!=='home'&&!vrSupported;vrStart.textContent='Entra nel rifugio VR'
   $('vstatus').textContent=vrSupported?'Punta un plastico e premi il grilletto. In gara usa Y per tornare qui.':'Su schermo usa W, A, S, D e Spazio. Premi P per tornare al rifugio.'
  }
  // A serviced plot along each championship. Distances from start, side and setback in metres.
@@ -17606,32 +17924,334 @@ function openClub(){
   let stripe=new T.Mesh(new T.BoxGeometry(.196,.009,.009),glow);stripe.position.set(0,.026,-.074);gearVR.mountBike.add(stripe)
   return ()=>{moto.visible=thick.visible=s.kit==='moto';glowTyre.visible=stripe.visible=s.wheels==='ice'||s.wheels==='fire';glow.color.setHex(s.wheels==='ice'?0x69edff:0xff6826)}
  }
- function homes(){
-  signal()
-  const g=cupNow?.g,i=plot50.findIndex(a=>a[0]===g?.num),n=pilot(),l=cash().lots[i],key=[i,l,plaque(n)].join('|')
-  houseGroup.visible=!!(l&&g&&s.e===g.e&&!summitVR.active)
-  if(!houseGroup.visible||key===houseKey)return
-  houseKey=key
-  for(let m of houseGroup.children){m.geometry?.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose()}}
-  houseGroup.clear()
-  const [num,offset,k,scale]=plot50[i],d=g.start+min(g.e.length-g.start-2,offset)
-  setAxes(houseGroup,g.e,d)
-  const half=g.e.cento?g.e.ridge.width(d):net.width(g.e,d)
-  houseGroup.translateX(k*(half+5.24*scale+.36))
-  const look=net.point(g.e,max(0,d-23)).clone()
-  houseGroup.position.y+=i===8?3.86:i===6?2.36:i===5||i===9?1.84:i===0?.81:0
-  look.y=houseGroup.position.y;houseGroup.lookAt(look)
-  houseGroup.scale.setScalar(scale)
-  house=factory.house(i,l);houseGroup.add(house)
-  let deck=factory.model('Terrazza',(b,o,cy,tip,tor,bar)=>{
-   for(let x of [-2.84,2.84])for(let z of [-2.3,2.3])cy(0x462e26,x,-6.15,z,.224,12)
-   b(0x805034,0,-.16,.47,7.161,.263,6.51)
-   for(let k of [-1,1])cy(0x72513a,k*2.7,.84,3.54,.09,2.11)
-  })
-  houseGroup.add(deck)
-  const sign=signBoard(houseGroup,plaque(n),6.28,1.44,'#ffe7aa','#123746')
-  sign.position.set(0,1.735,3.69);sign.material.side=T.DoubleSide
+ // The pilot owns one plot per stage. Saved private chalets can be moved onto the shared map at no cost.
+ const FURN=[['Divano in velluto',120],['Tappeto a rombi',70],['Lampada in ottone',85],['Libreria',135],['Ficus',60],['Tavolino',115],['Quadro di montagna',180],['Camino acceso',250]]
+ let lobbyDigits='',town=1,lot=0,modeRoom='',browserMode='solo',onlineMsg='',rooms=[],race=null,sending=false,networkAge=0,roomOffset=0,nextSync=0,racePhase='',roomResult=null,freezeUntil=0,requestSerial=0,pickedTrack=1,blink=-1,liveBoard=false,interiorCam=0
+ const maps=new Map(),homeNodes=[],runners=new Map(),themes=TOUR50.slice(1,11)
+ const profile=()=>{let w=cash();w.sites??={};w.decor??={};return w}
+ const personal=(num)=>profile().sites[num]
+ const privateZone=num=>plot50.findIndex(a=>a[0]===num)
+ const localLevel=num=>cash().lots[privateZone(num)]||0
+ const houseLevel=num=>personal(num)?.level||localLevel(num)
+ const inventory=num=>profile().decor[num]??={owned:{},put:{},cups:[],park:{}}
+ const nickname=()=>plaque(pilot())
+ function stageTitle(n){return n+' · '+indexByNum(n).name.split(' · ').pop()}
+ function stageHouse(n){return HOMES50[model50(n)]}
+ const footprints=new Map()
+ function blocks(n){
+  if(footprints.has(n))return footprints.get(n)
+  const {catalog,layouts}=centoPack.atlas,items=n>=28?layouts[n-28]?.items||[]:[]
+  const a=items.filter(v=>/^(palazzo|casa dei merletti)/i.test(catalog[v[0]][0])).sort((u,v)=>u[1]-v[1]||u[2]-v[2])
+  footprints.set(n,a);return a
  }
+ const slotName=j=>j<12?String.fromCharCode(j%2?66:65)+(1+Math.floor(j/2)):'P'+(j-11)
+ function mapPage(pg){
+  const count=1+Math.ceil(blocks(town).length/12)
+  page=(pg+count)%count;lot=page*12;feedback('')
+ }
+ const place=(num,j)=>{
+  let main=privateZone(num),g=indexByNum(num),side=j%2?1:-1
+  if(j>=12){
+   const row=blocks(num)[j-12],d=row[1],pos=V(-row[2],row[4],row[3]),lane=net.point(g.e,d).clone(),vec=net.vector(g.e,d)
+   const k=pos.clone().sub(lane).dot(V(-vec.z,0,vec.x))>0?1:-1
+   return {d,k,g,scale:1,building:pos,row}
+  }
+  let a=g.start||0,b=Math.min(g.e.length-4,a+g.meters-4)
+  for(const other of ordered)if(other.e===g.e&&other.start>a)b=Math.min(b,other.start-4)
+  const home=main>=0?plot50[main]:null
+  let fixed=home&&j===(home[2]<0?0:1)
+  let d=a+(home?Math.min(home[1],(b-a)*.22):Math.min(55,(b-a)*.16))
+  d=d+(b-d-.01)*Math.floor(j/2)/6
+  if(fixed)d=Math.min(b,a+home[1])
+  return {d,k:side,scale:fixed?home[3]:.88,old:fixed,g}
+ }
+ function occupied(n){
+  let items=(maps.get(n)||[]).filter(v=>!v.mine).slice()
+  if(houseLevel(n)){
+   const idx=privateZone(n),legacy=idx>=0&&plot50[idx][2]>0?1:0
+   let slot=personal(n)?.slot??legacy
+   items=items.filter(v=>v.slot!==slot)
+   items.push({slot,mine:true,level:houseLevel(n),name:nickname()})
+  }
+  return items
+ }
+ async function villageAPI(action,opts={},p=pilot()){
+  const key=p.key
+  let r=await fetch(cupHost+'/village',{method:'POST',body:JSON.stringify({key,action,...opts}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10500)})
+  const j=await r.json()
+  if(!r.ok||j.error){let e=new Error(j.error||'Servizio non disponibile');e.status=r.status;throw e}
+  if(p!==pilot())throw new Error('Profilo cambiato')
+  return j
+ }
+ function netError(err){return err.status?err.message:'Connessione assente. Riprova tra poco.'}
+ function applyMap(info){
+  const n=info.track,w=profile(),mine=info.lots.find(v=>v.mine)
+  maps.set(n,info.lots)
+  if(mine){
+   const keep=w.sites[n],l=Math.max(mine.level,localLevel(n))
+   if(keep?.slot!==mine.slot||keep?.level!==l)w.sites[n]={slot:mine.slot,level:l}
+   if(privateZone(n)>=0)w.lots[privateZone(n)]=l
+  }
+  houseKey='';cupStore()
+ }
+ async function selectMap(n){
+  town=n;lot=personal(n)?.slot??0
+  const serial=++requestSerial;show('map',0,'Aggiorno i terreni…')
+  try{
+   const info=await villageAPI('map',{track:n})
+   applyMap(info)
+   if(view!=='map'||town!==n||serial!==requestSerial)return
+   lot=personal(n)?.slot??Array.from({length:12},(_,i)=>i).find(i=>!info.lots.some(t=>t.slot===i))??0
+   page=Math.floor(lot/12);feedback('')
+  }catch(e){if(serial===requestSerial&&view==='map')feedback(netError(e))}
+ }
+ async function construct(retry=false){
+  if(isBusy)return
+  const w=profile(),owner=pilot()
+  if(!cupSaved)return feedback('Attiva la memoria del browser prima di spendere.')
+  let deal=w.pending
+  if(!deal){
+   const level=personal(town)?houseLevel(town)+1:localLevel(town)||1
+   const price=localLevel(town)&&!personal(town)?0:cost50(model50(town),level-1)
+   if(level>4||price>w.balance)return feedback('Servono ancora '+Math.max(0,price-w.balance)+' monete.')
+   if(!retry){
+    confirm={text:STEPS50[level]+' · '+slotName(lot),sub:(price?price+' monete':'Sposta la casa gratis')+' · Un lotto permanente per tappa',fn:()=>construct(true)}
+    refresh();return
+   }
+   deal=w.pending={track:town,slot:lot,level,price}
+   w.balance-=price;cupStore()
+   if(!cupSaved){w.balance+=price;delete w.pending;return feedback('Impossibile salvare. Nessun addebito.')}
+  }
+  town=deal.track;lot=deal.slot
+  confirm=null;isBusy=true;refresh()
+  try{
+   let info=await villageAPI('map',{track:town})
+   let mine=info.lots.find(v=>v.mine)
+   for(let level=(mine?.level||0)+1;level<=deal.level;level++){
+    info=await villageAPI('build',{track:town,slot:lot,level})
+   }
+   mine=info.lots.find(v=>v.mine)
+   if(!mine||mine.slot!==deal.slot)throw Object.assign(Error('Terreno non disponibile'),{status:409})
+   delete w.pending;applyMap(info);show('residence',0,'Lavori completati · '+STEPS50[mine.level])
+  }catch(e){
+   if(owner!==pilot())return
+   if(e.status===409||e.status===400){w.balance+=deal.price;delete w.pending;cupStore();maps.delete(town)}
+   show('housing',0,netError(e)+(w.pending?' Pagamento in sospeso. Premi Riprendi.':' Nessuna spesa.'))
+  }finally{isBusy=false;refresh()}
+ }
+ function goods(type,i){
+  const inv=inventory(town),w=profile()
+  if(type==='item'){
+   if(!inv.owned[i]){
+    const [label,cost]=FURN[i]
+    if(w.balance<cost)return feedback('Mancano '+(cost-w.balance)+' monete')
+    confirm={text:label,sub:cost+' monete · Sarà sistemato in casa.',fn:()=>{
+     if(w.balance>=cost&&!inv.owned[i]){w.balance-=cost;inv.owned[i]=inv.put[i]=true;cupStore()}
+     show('furnish',page)
+    }}
+    return refresh()
+   }
+   inv.put[i]=!inv.put[i]
+  }else if(type==='cup'){
+   if(inv.cups.includes(i))inv.cups=inv.cups.filter(v=>v!==i)
+   else if(inv.cups.length<6)inv.cups.push(i)
+   else return feedback('Vetrina piena. Riponi una coppa per farle spazio.')
+  }else if(type==='vehicle'&&w.unlocked[i])inv.park[i]=inv.park[i]===false
+  cupStore();feedback('')
+ }
+ function estate(num){
+  const i=model50(num),inv=inventory(num),level=houseLevel(num)
+  return {i,level,inv,cam:interiorCam,mode:modeRoom,vehicles:STORE50.slice(0,4).map(([id])=>!!(cash().unlocked[id]&&inv.park[id]!==false)),awards:inv.cups.map(id=>[TOUR50[id-50].name,cupMedal(cash().best[id].points/TOUR50[id-50].ids.length)])}
+ }
+ function inside(mode){modeRoom=mode;interiorCam=0;show(mode)}
+ function miniMap(n){
+  const f=document.createElement('canvas');f.width=900;f.height=550;const c=f.getContext('2d')
+  const theme=model50(n),blue=[3,6].includes(theme),spots=maps.get(n)||[],hot=[]
+  const ink='#102836',cream='#ffefc7',stroke=(color,w,points)=>{
+   c.strokeStyle=color;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.beginPath()
+   for(const [x,y] of points)c.lineTo(x,y);c.stroke()
+  }
+  c.fillStyle=blue?'#174158':theme===4?'#5c3436':theme===5?'#25274c':'#17483e';c.fillRect(0,0,900,550)
+  for(let i=0;i<30;i++)stroke('#d7ffe214',1.8,Array.from({length:80},(_,k)=>[k*12,18*i+12*sin(k*.2+i*.33)+13*cos(k*.081+i*.41)]))
+  const g=indexByNum(n),a=g.start||0,end=Math.max(a+.5,Math.min(g.e.length,a+g.meters)),available=12+blocks(n).length
+  const indices=Array.from({length:Math.min(12,available-page*12)},(_,j)=>page*12+j)
+  const parcels=indices.map(j=>place(n,j))
+  const low=page?Math.max(a,parcels[0].d-14):a,high=page?Math.min(end,parcels.at(-1).d+14):end
+  const p0=net.point(g.e,low).clone(),p1=net.point(g.e,high).clone(),axis=p1.clone().sub(p0);axis.y=0;axis.normalize()
+  const sampled=Array.from({length:85},(_,k)=>{
+   const p=net.point(g.e,low+(high-low)*k/84).clone().sub(p0)
+   return p.z*axis.x-p.x*axis.z
+  })
+  const span=Math.max(9,...sampled.map(Math.abs))
+  const route=sampled.map((v,k)=>[24+852*k/84,259+v*63/span])
+  stroke('#091e2899',45,route);stroke('#d5b687',34,route);c.setLineDash([12,18]);stroke(cream,3,route);c.setLineDash([])
+  let links=[]
+  for(let [index,j] of indices.entries()){
+   const k=page?Math.floor(index/2):Math.floor(j/2),x=82+k*147
+   const y=(index%2?393:114),v=spots.find(a=>a.slot===j)
+   const {d,k:side}=parcels[index],q=cl(Math.round((d-low)/Math.max(.5,high-low)*84),0,84),[xx,yy]=route[q]
+   const dest=[xx,yy+side*22]
+   stroke('#c09a6c',4,[[x,y],dest])
+   c.fillStyle=cream;c.beginPath();c.arc(...dest,5,0,Math.PI*2);c.fill()
+   links.push({x,y,v,j})
+  }
+  c.textAlign='center';c.textBaseline='middle'
+  for(let {x,y,v,j} of links){
+   c.beginPath();c.roundRect(x-58,y-58,116,116,21);c.fillStyle=v?v.mine?'#95e8ff':'#7b6368':'#8ce9bf';c.fill();c.strokeStyle=lot===j?'#ffcd57':ink;c.lineWidth=lot===j?9:3;c.stroke()
+   c.fillStyle=v?'#803d2f':'#194b44';c.beginPath();c.moveTo(x-32,y-17);c.lineTo(x,y-42);c.lineTo(x+32,y-17);c.closePath();c.fill()
+   c.fillStyle=v?'#ffe5b8':'#318265';c.fillRect(x-25,y-17,50,24);c.fillStyle=ink;c.fillRect(x-6,y-8,12,15)
+   c.font='bold 25px Segoe UI';c.fillStyle=v&&!v.mine?'white':ink;c.fillText(slotName(j),x,y+32)
+   hot.push({x:x-63,y:y-63,w:126,h:126,key:100+j})
+  }
+  c.fillStyle=cream;c.font='bold 24px Segoe UI';c.fillText(page?'PALAZZI  ·  '+Math.round(low-a)+' m    →    '+Math.round(high-a)+' m':'PARTENZA    →    Direzione di gara    →    TRAGUARDO',450,508)
+  return {canvas:f,spots:hot}
+ }
+ function markLot(j){lot=j;feedback('')}
+ function enterHome(n){town=n;lot=personal(town)?.slot??0;show('residence')}
+
+
+
+ function leaveRace(){
+  const old=race
+  ++requestSerial;race=null;roomResult=null;racePhase='';freezeUntil=0;liveBoard=false;runners.clear();s.remoteRace=false;onlineMsg=''
+  sending=false
+  if(old){villageAPI('leave',{code:old.code}).catch(()=>{});activeRun=null;sceneReady=armed=false;finished=null}
+  show('home')
+ }
+ async function live(action,params={}){
+  if(sending)return
+  const serial=requestSerial,then=Date.now(),prev=race
+  sending=true
+  try{
+   if(action==='ready'||action==='create')await need50(action==='create'?params.track:race.track)
+   let sent=Date.now()
+   if(serial!==requestSerial)return
+   const a=await villageAPI(action,{...params,...prev?{code:prev.code}:{}})
+   if(serial!==requestSerial){if(a?.code&&!prev)villageAPI('leave',{code:a.code}).catch(()=>{});return}
+   sending=false
+   if(action==='list'){rooms=a.list;return show('rooms')}
+   race=a;roomOffset=a.now-(Date.now()+sent)/2
+   onlineMsg='';networkAge=Date.now()
+   if(!prev){
+    cupStore();racePhase='lobby';liveBoard=false;roomResult=null;chosenAlone()
+    need50(a.track).catch(()=>feedback('Caricamento non riuscito. Riprova con Pronto.'))
+    villageAPI('map',{track:a.track}).then(applyMap).catch(()=>{})
+   }
+   if(a.start&&racePhase==='lobby'){
+    racePhase='count';blink=Math.ceil((a.start-a.now)/1000);liveBoard=false;show('lobby')
+   }
+   if(!a.start&&action==='start')onlineMsg='Servono almeno 2 piloti, tutti pronti.'
+   for(let [name,age,x,y,z,yaw,v,ice,moto] of a.close){
+    const pre=runners.get(name),target=V(x,y,z),now=performance.now()
+    const lag=Math.min(1.05,age*.001+(Date.now()-sent)*.0005)
+    target.addScaledVector(V(-sin(yaw),0,-cos(yaw)),lag*v)
+    runners.set(name,{pos:pre&&pre.pos.distanceTo(target)<33?pre.pos:target.clone(),target,yaw,v,moto,ice,at:now,started:pre?.started||now})
+   }
+   for(let name of runners.keys())if(!a.close.some(z=>z[0]===name))runners.delete(name)
+   if(racePhase==='finish'&&a.roster[a.rank-1]?.[3])racePhase='podium'
+   if(!prev)show('lobby')
+   else if(!playing&&['lobby','result','standings','home'].includes(view))refresh()
+  }catch(e){
+   if(serial!==requestSerial)return
+   sending=false;onlineMsg=netError(e)
+   if(!prev)feedback(onlineMsg)
+   else if(!playing)refresh()
+  }finally{if(serial===requestSerial)nextSync=Date.now()+(racePhase==='race'?780:racePhase==='finish'?630:1900)}
+ }
+ function chosenAlone(){activeRun=null;sceneReady=armed=false;finished=null;confirm=null}
+ function transmit(){
+  if(!race||sending)return
+  const end=racePhase==='finish',q={}
+  if(end||racePhase==='race'){
+   const v=net.vector(s.e,s.d),progress=cl(Math.round(1000*(cupNow?.far||0)/(cupNow?.g?.meters||1)),0,999)
+   q.state=[s.ground.x,s.ground.y+(s.h||0),s.ground.z,Math.atan2(-v.x,-v.z),playing?s.v:0,+(s.wheels==='ice'),+(s.kit==='moto'),end?1000:progress].map(x=>+x.toFixed(3));q.finish=end
+  }
+  live('sync',q)
+ }
+ function netFrame(t){
+  if(!race)return
+  if(racePhase==='count'){
+   const left=Math.max(0,Math.ceil((race.start-Date.now()-roomOffset)/1000))
+   if(left!==blink){blink=left;refresh()}
+   if(!left&&ready50(race.track)){
+    racePhase='race';nextSync=0
+    prepare(solo(race.track),null,true,true)
+    s.remoteRace=true;refresh()
+   }
+  }
+  if(Date.now()>nextSync&&!sending)transmit()
+ }
+ const riderTags=[]
+ function rivals(dt){
+  if(!s.remoteRace)return
+  rivalCrown.visible=false
+  stat.position=s.rank=race?.rank||1
+  let k=0,t=performance.now()
+  for(let [name,r] of runners){
+   const elapsed=(t-r.at)/1000
+   if(elapsed>4||k>=bots.length)continue
+   const goal=r.target.clone().addScaledVector(V(-sin(r.yaw),0,-cos(r.yaw)),Math.min(1.22,elapsed)*r.v)
+   r.pos.lerp(goal,1-Math.exp(-11*dt))
+   let dist=r.pos.distanceTo(s.ground)
+   if(dist>124||dist<1.38)continue
+   const m=bots[k].model
+   m.pose({...s,ground:r.pos,h:0,v:r.v,air:null,fall:false,roam:null,trick:null,lane:null,glider:null,crank:t*.007,distance:t*.001*r.v},dist)
+   m.rider.rotation.set(0,r.yaw,0);m.label.visible=false
+   const old=m.rider.userData.remoteTag
+   if(old?.name!==name){
+    if(old){m.rider.remove(old);old.geometry.dispose();old.material.map?.dispose();old.material.dispose()}
+    const tag=signBoard(m.rider,name,1.81,.36,'#a6ffec','#153447');tag.name=name;tag.position.set(0,2.1,0);m.rider.userData.remoteTag=tag
+   }
+   m.rider.userData.remoteTag.visible=dist>3&&dist<44;k++
+  }
+  for(;k<bots.length;k++)bots[k].model.rider.visible=false
+ }
+ function communityHomes(){
+  signal()
+  const g=cupNow?.g,n=g?.num
+  houseGroup.visible=!!(n&&s.e===g.e&&!summitVR.active)
+  if(!houseGroup.visible)return
+  const own=occupied(n).filter(v=>v.slot<12||Math.abs(place(n,v.slot).d-s.d)<180),key=JSON.stringify([n,own])
+  if(key!==houseKey){
+   houseKey=key
+   for(let h of homeNodes){
+    h.traverse(m=>{m.geometry?.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose()}})
+   }
+   homeNodes.length=0;houseGroup.clear()
+   for(let v of own){
+    let {d,k,scale,old,building,row}=place(n,v.slot),h=new T.Group(),i=model50(n)
+    if(building){
+     const edge=net.point(g.e,d).clone(),road=edge.clone();road.y=building.y
+     const distance=road.distanceTo(building),front=Math.min(5.35*row[6],Math.max(0,distance-5.8))
+     h.position.copy(building).lerp(road,front/Math.max(.01,distance))
+     h.position.y=Math.max(edge.y+2.6,building.y+3.26)
+     const watch=net.point(g.e,Math.max(0,d-15)).clone();watch.y=h.position.y;h.lookAt(watch)
+     const sign=signBoard(h,v.mine?v.name:'Casa di '+v.name,5.08,1.08,'#ffe7aa','#123746')
+     const plaque=signBoard(h,slotName(v.slot)+'    '+('★'.repeat(v.level)),2.42,.58,'#172a29','#ffd488')
+     plaque.position.y=.856
+     h.userData.d=d;houseGroup.add(h);homeNodes.push(h);continue
+    }
+    const half=g.e.cento?g.e.ridge.width(d):net.width(g.e,d)
+    setAxes(h,g.e,d);h.translateX(k*(half+5.24*scale+.36))
+    h.position.y+=old?(i===8?3.86:i===6?2.36:i===5||i===9?1.84:i===0?.81:0):1.24
+    let look=net.point(g.e,max(0,d-23)).clone();look.y=h.position.y;h.lookAt(look)
+    h.scale.setScalar(scale);h.add(factory.house(i,v.level))
+    let deck=factory.model('Terrazza',(b,o,cy)=>{
+     for(let x of [-2.84,2.84])for(let z of [-2.3,2.3])cy(0x462e26,x,-6.15,z,.224,12)
+     b(0x805034,0,-.16,.47,7.161,.263,6.51)
+     for(let k of [-1,1])cy(0x72513a,k*2.7,.84,3.54,.09,2.11)
+    })
+    h.add(deck)
+    let sign=signBoard(h,v.mine?v.name:'Casa di '+v.name,6.28,1.44,v.mine?'#ffe7aa':'#91f7df','#123746')
+    sign.position.set(0,1.735,3.69);sign.material.side=T.DoubleSide
+    h.userData.d=d;houseGroup.add(h);homeNodes.push(h)
+   }
+  }
+  for(let h of homeNodes)h.visible=h.userData.d>s.d-26&&h.userData.d<s.d+129
+ }
+
+
+ function homes(){communityHomes()}
  function active(){return !playing&&!drone&&!lensMode&&!(xr.isPresenting&&armed)}
  function draw(t,xf){
   if(!data)refresh()
@@ -17643,15 +18263,16 @@ function openClub(){
  function stopped(){armed=false;refuge.reset();refresh()}
  function input(code){
   if(!active()||xr.isPresenting)return false
-  if(code==='Escape'){show('home');return true}
+  if(code==='Escape'){goBack();return true}
   if((code==='KeyP'&&sceneReady||['Space','KeyW','ArrowUp','Enter'].includes(code))&&['home','detail','result'].includes(view)&&!confirm){start();return true}
   return true
  }
  function rideNotice(){
+  if(s.remoteRace&&race)return onlineMsg?'Connessione…':race.rank+'º / '+race.roster.length+'  ONLINE'
   if(!lastScore||performance.now()-lastScore.at>2640)return ''
   return lastScore.coins?'+'+lastScore.coins+' monete':'Allenamento'
  }
- return {pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
+ return {netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
   get activeRun(){return activeRun},get data(){return data},get done(){return finished},get busy(){return isBusy},
   get plot(){return houseGroup},get picked(){return picked},get page(){return view},get waiting(){return armed},
   armOff(){armed=false},get needsTransition(){return !!transition}}
@@ -17661,6 +18282,7 @@ function openClub(){
  cabin50=openClub();
  function frame(t,xrFrame){
   if(!xr.isPresenting&&t<last&&!dirty)return
+  cabin50.netFrame(t)
   if(cabin50.active()){cabin50.draw(t,xrFrame);return}
   paintAt=performance.now()
   if(playing){presented++;if(t-since>1100){hertz=Math.round(1000*presented/(t-since));presented=0;since=t}}else{since=t;presented=0}
@@ -17702,7 +18324,7 @@ function openClub(){
   hud();engineUI();dangerHud();sky.position.copy(rig.position)
   if(s.e.cento&&!drone){
    drawActors(dt);rivalMarker();cupFrame();cupRain()
-   centoWorld.render(s.e,s.d,s.time)
+   cabin50.rivals(dt);centoWorld.render(s.e,s.d,s.time)
   }else{
   const tiny=s.e.home&&!drone,travel=s.e.trip&&!drone
   if(!tiny&&!travel){highlight();depths(t*.001)}else{bath.visible=dust.visible=strata.visible=underSky.visible=false}
@@ -17715,7 +18337,7 @@ function openClub(){
   cupFrame();cupRain();soapFrame();skywayFrame();cityFrame();shieldFrame();runwayLights();tripFrame(travel);novaFrame(travel)
   if(tiny||travel){headlight.intensity=0;dawnLight.visible=false}
   headlight.visible=headlight.intensity>.01
-  summitVR.render(dt)
+  cabin50.rivals(dt);summitVR.render(dt)
   centoWorld?.approach()
   mxRender(t)
   }
