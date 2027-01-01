@@ -11,6 +11,14 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 7. **Ottimizza per Quest.** Riusa istanze e materiali, compatta i canali, usa atlanti o texture array con mipmap, LOD e visibilità per settori. Tieni i dettagli fini vicino al giocatore. Limita la memoria residente, il numero di campionamenti e le luci dinamiche. Preserva silhouette, orizzonte stabile e leggibilità del percorso.
 8. **Rivedi da vicino e in movimento.** Prima di intervenire, esamina le immagini disponibili e i punti critici da fermo, in curva e durante i salti. Salvo diverse indicazioni dell’utente, dopo le modifiche percorri entrambe le varianti, osserva i materiali a velocità ridotta e al limite di gioco, verifica sfarfallio, cambi di LOD, collisioni, luce e comfort in stereo. Distingui sempre simulazione e prova su visore. Se la prova viene omessa, dichiaralo.
 
+## Il rifugio e la carriera
+
+La Grande avventura percorre le tappe dalla 1 alla 50. La stessa selezione è suddivisa in dieci campionati tematici oppure in quattro gruppi di difficoltà. I tracciati oltre la cinquantesima tappa sono archiviati. La mappa dei percorsi nel rifugio è il tavolo con dieci miniature, una per tema. Per selezionarle punta il controller e usa il grilletto o A.
+
+Le abitazioni occupano un lotto a lato della pista nelle tappe 1, 3, 10, 19, 20, 21, 28, 35, 42 e 47. Ogni acquisto cambia la geometria sul tavolo e in corsa. Il cartello deve essere leggibile dalla direzione di marcia. Controlla la vista dal manubrio prima di inserire ostacoli sul bordo. Le ruote e la moto modificano anche il mezzo in primo piano.
+
+I dati grafici sono distribuiti in pacchetti con il nome che dipende dal contenuto. Aggiorna la pagina e le sue sei dipendenze insieme. Conserva le dipendenze precedenti per i browser che hanno ancora una copia della vecchia pagina.
+
 ## Venezia · Materiali delle tappe 28 e 29
 
 Per Ca’ del Vento e il Teatro delle Maschere il gioco combina tessuti con ornamenti originali, profili geometrici, riflessi approssimati e illuminazione ambientale precalcolata a cinque altezze. I motivi dei tappeti si chiamano Doge e Fenice.
@@ -54,9 +62,9 @@ Blender calcola la luce diffusa della scena fissa a cinque altezze. Nei pressi d
 
 Per la regola 8 si sono usati i riferimenti già disponibili. Nessuna prova del gioco o verifica in visore dopo le modifiche, su richiesta.
 
-## Dalla 32 alla 100 · Le meraviglie
+## Dalla 32 alla 50 · Le meraviglie
 
-Dalla 32 alla 40 i percorsi alternano slalom, inseguimenti, salti e passaggi su due quote. La 34 e la 38 offrono due scelte indipendenti. La 33, la 35, la 37 e la 39 non hanno bivi. Le tre tappe in laguna scendono dolcemente. I tratti al luna park hanno variazioni locali di pendenza. Fra la 41 e la 50 ci sono tratti senza bivi, quattro salti consecutivi sui dadi, due scelte indipendenti fra le carte e fra i forzieri, e una corsa senza salti nel caveau. Dalla 51 si mantengono i tracciati precedenti.
+Dalla 32 alla 40 i percorsi alternano slalom, inseguimenti, salti e passaggi su due quote. La 34 e la 38 offrono due scelte indipendenti. La 33, la 35, la 37 e la 39 non hanno bivi. Le tre tappe in laguna scendono dolcemente. I tratti al luna park hanno variazioni locali di pendenza. Fra la 41 e la 50 ci sono tratti senza bivi, quattro salti consecutivi sui dadi, due scelte indipendenti fra le carte e fra i forzieri, e una corsa senza salti nel caveau.
 
 Le colonne della tabella indicano il lato alto e il numero di rampe fisse. I salti comandati dal giocatore sono liberi. Dal quarto obiettivo si attiva la festa al traguardo. Il movimento di petali, porte, zampe e fantasmi dipende dai metri che mancano all’incontro. Le cabine restano verticali mentre la ruota gira. Le aste dei cavalli corrono ai lati dei passaggi e le sagome dei piccoli premi cambiano con l’ambientazione.
 
@@ -134,53 +142,3 @@ Nel playground WebGL su PC, una percorrenza di riferimento precede gli intervent
 | 48 | Fortezza. Sorvola i bastioni insieme alle viverne. | Sinistra | 2 |
 | 49 | Baia dei denti. Sfuggi alle mascelle dei forzieri. | Destra × 2 | 1 |
 | 50 | Biblioteca. Esci dalla sala di lettura tra libri e origami. | Sinistra | 1 |
-| 51 | Segui le bolle nel collo di una bottiglia e scappa sul vetro. | Destra | 3 |
-| 52 | Passa tra le torri sulla diagonale e scegli il lato del re. | Sinistra | 2 |
-| 53 | Apri la volta delle foglie e supera le rune della foresta. | Destra | 2 |
-| 54 | Entra nelle gallerie del formaggio e insegui il topo nella dispensa. | Sinistra | 2 |
-| 55 | Sfreccia fra i bracci del mulino e salta la macina. | Destra | 1 |
-| 56 | Raggiungi la volta del forno mentre il pane sale sopra la pista. | Sinistra | 2 |
-| 57 | Attraversa le colate di cacao sulle due tavolette sospese. | Destra | 2 |
-| 58 | Segui la vite di zucchero e salta da un bastoncino al successivo. | Sinistra | 3 |
-| 59 | Corri tra le linguette giganti e sfila sotto le lattine volanti. | Destra | 2 |
-| 60 | Passa sotto la traversa, corri sulla rete e attraversa il pallone. | Sinistra | 2 |
-| 61 | Entra nel canestro dal fianco, attraversa la retina e decolla dal tabellone. | Destra | 2 |
-| 62 | Scegli il bordo della buca e infila le pale giganti sul green. | Sinistra | 3 |
-| 63 | Attraversa il piatto della racchetta e salta oltre la rete di fondo. | Destra | 1 |
-| 64 | Corri lungo le cuciture della palla e attraversa il guantone. | Sinistra | 2 |
-| 65 | Entra nel tunnel dei birilli, segui la sfera e prova lo strike. | Destra | 3 |
-| 66 | Prendi la sponda, attraversa le stecche e scavalca la buca. | Sinistra | 2 |
-| 67 | Sfida i bolidi ai box e cerca il varco sotto i semafori. | Destra | 3 |
-| 68 | Corri su tasti d’avorio e passa sotto il coperchio del pianoforte. | Sinistra | 3 |
-| 69 | Attraversa la campana della tromba e scegli una canna d’ottone. | Destra | 2 |
-| 70 | Segui i solchi del disco e passa sotto la puntina. | Sinistra | 2 |
-| 71 | Infila la cruna, segui il filo e schiva i bottoni. | Destra | 2 |
-| 72 | Pedala sulle pieghe dei tetti mentre gli origami prendono il volo. | Sinistra | 2 |
-| 73 | Tuffati nel quadro e segui le gocce di vernice lungo il telaio. | Destra | 3 |
-| 74 | Passa fra i fotogrammi e salta oltre la bobina in movimento. | Sinistra | 2 |
-| 75 | Taglia il canyon attraverso i ponti naturali di arenaria rossa. | Destra | 3 |
-| 76 | Scorri fra gli obelischi e apri il triangolo della piramide. | Sinistra | 2 |
-| 77 | Scendi di terrazza in terrazza seguendo le ruote dei canali. | Destra | 2 |
-| 78 | Segui il panda nel bosco con le volte di bambù intrecciato. | Sinistra | 2 |
-| 79 | Passa sotto le lamelle dei funghi giganti e insegui le spore luminose. | Destra | 2 |
-| 80 | Vola da una cella all’altra nel tunnel esagonale dell’alveare. | Sinistra | 3 |
-| 81 | Scegli una pinna e attraversa gli spruzzi delle balene. | Destra | 2 |
-| 82 | Sotto le gru sospese, entra nelle casse aperte del porto. | Sinistra | 2 |
-| 83 | Infila le campate di ferro e corri accanto alle luci del treno. | Destra | 3 |
-| 84 | Attraversa la corona della turbina e passa sotto le pale. | Sinistra | 2 |
-| 85 | Tra le ruote dentate il pendolo segna il salto della lancetta. | Destra | 2 |
-| 86 | Corri fra i pin dorati e segui le piste del circuito. | Sinistra | 3 |
-| 87 | Entra nella catena di montaggio e passa fra le pinze meccaniche. | Destra | 2 |
-| 88 | Entra nell’hangar e stacca dalle rampe sotto le ali. | Sinistra | 2 |
-| 89 | Insegui le zanne e scappa dalla grotta di cristalli. | Destra | 3 |
-| 90 | Fai il giro delle gradinate e salta sotto gli acquedotti. | Sinistra | 2 |
-| 91 | Attraversa le vele, supera gli scogli e vola tra gli alberi delle navi. | Destra | 3 |
-| 92 | Segui la chiglia del drakkar fra gli scudi del fiordo. | Sinistra | 2 |
-| 93 | Fuggi dalla miniera tra cactus e travi di legno. | Destra | 2 |
-| 94 | Corri sotto le antenne e salta oltre le fenditure dell’aurora. | Sinistra | 2 |
-| 95 | Pedala fra i torii e attraversa una pioggia di lanterne. | Destra | 3 |
-| 96 | Segui le maniche a vento e passa attraverso la coda della carpa. | Sinistra | 3 |
-| 97 | Scivola sotto le tende delle barche e attraversa il mercato sull’acqua. | Destra | 2 |
-| 98 | Sali sotto le pergole e pedala sulle foglie dei giardini. | Sinistra | 2 |
-| 99 | Passa nella coda della cometa e balza sulle vele di luce. | Destra | 3 |
-| 100 | Raccogli i sigilli delle cento corse e attraversa la corona finale. | Sinistra | 3 |
