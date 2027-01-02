@@ -19675,8 +19675,8 @@ function openClub(){
    const justFinished=racePhase==='finish'&&!params.finish
    if(serial===requestSerial&&queueCmd&&!sending){const cmd=queueCmd;queueCmd=null;if(!race?.start)queueMicrotask(()=>{if(serial===requestSerial)live(...cmd)})}
    if(serial===requestSerial)nextSync=park&&racePhase==='lobby'&&!onlineMsg?
-    Math.max(Date.now()+32,then+(parkRide?(race.roster.length<=10?235:race.roster.length<=38?360:610):1100)):!onlineMsg&&(crossed||justFinished)?0:racePhase==='race'&&!onlineMsg?
-    Math.max(Date.now()+24,then+(race?.roster.length<=4?195:race?.roster.length<=15?310:600)):
+    Math.max(Date.now()+32,then+(parkRide?(remotePeriod(race.roster.length,true)):1100)):!onlineMsg&&(crossed||justFinished)?0:racePhase==='race'&&!onlineMsg?
+    Math.max(Date.now()+24,then+(remotePeriod(race.roster.length,false))):
     Date.now()+(racePhase==='finish'?630:onlineMsg?1100:1900)}
  }
  function chosenAlone(){activeRun=null;sceneReady=armed=false;finished=null;confirm=null}
@@ -19720,26 +19720,120 @@ function openClub(){
   }
   if(Date.now()>nextSync&&!sending)transmit()
  }
- // Coordinates are measured along the actual edge and perpendicular to it.
- // Smooth those two values, never the world-space chord across a bend.
+ // Remote presentation only. The server stamps a sample once, even if several
+ // polls return it. Keep the rendering clock monotonic across network jitter.
+ function motionFrame(r,now){
+  const trail=r.trail,period=r.period
+  now=Math.max(now,r.stamp)
+  const dt=Math.max(0,(now-r.stamp)*.001)
+  r.stamp=now
+  const renderAt=now-cl(period*.36,65,155)
+  while(trail.length>2&&trail[1].at<=renderAt)trail.shift()
+  const a=trail[0],b=trail[1]||a
+  const span=Math.max(.001,(b.at-a.at)*.001)
+  const u=cl((renderAt-a.at)*.001/span,0,1)
+  const ahead=Math.max(0,(renderAt-b.at)*.001)
+  // Two independent polling loops can leave almost two intervals between
+  // a sample being recorded and its replacement reaching this headset.
+  const limit=cl((period*1.95+55)*.001,.4,1.08)
+  const fade=cl((ahead-limit)/.24,0,1)
+  const lead=Math.min(ahead,limit)+.24*fade*(1-.5*fade)
+  return {a,b,span,u,lead,rate:1-fade,dt,reset:dt>.35||!r.shown}
+ }
+ function remotePeriod(n,plaza){
+  return plaza?(n<=10?235:n<=38?360:610):(n<=4?195:n<=15?310:600)
+ }
+ function pushMotion(r,sample,period,now){
+  const prev=r.latest
+  if(prev&&sample.server<=prev.server)return false
+  if(!prev){
+   r.trail=[];r.stamp=now;r.shown=false
+  }else{
+   // Use server time differences, correcting clock drift slowly. Never
+   // turn a single delayed HTTP response into a backwards jump in time.
+   const expected=prev.at+(sample.server-prev.server)
+   sample.at=Math.max(prev.at+1,expected+cl((sample.at-expected)*.1,-3,3))
+  }
+  r.period=period;r.at=sample.at;r.latest=sample
+  r.trail.push(sample)
+  if(r.trail.length>6)r.trail.shift()
+  return true
+ }
+ function nearAngle(base,x){return base+Math.atan2(sin(x-base),cos(x-base))}
+ // Exact critically damped correction about a moving reference. The render
+ // speed is continuous at packet boundaries, including after a missed poll.
+ function easeRemote(r,f,key,target,velocity,k){
+  const speedKey=key+'Rate',dt=f.dt
+  if(f.reset||r[speedKey]==null){r[key]=target;r[speedKey]=velocity;return}
+  if(!dt)return
+  const start=r[key],delta=start-target+velocity*dt
+  const rate=r[speedKey]-velocity,term=(rate+k*delta)*dt,decay=Math.exp(-k*dt)
+  r[key]=target+(delta+term)*decay
+  r[speedKey]=velocity+(rate-k*term)*decay
+ }
+ function moveRemote(r,f,key,rateKey,k,maxLead=Infinity,gravity=0){
+  const {a,b,u,span,lead,rate}=f
+  const start=a[key],end=b[key],va=a[rateKey],vb=b[rateKey]
+  if(lead>0||a===b){
+   const t=Math.min(lead,maxLead)
+   easeRemote(r,f,key,end+(vb-.5*gravity*t)*t,lead>=maxLead?0:(vb-gravity*t)*rate,k)
+  }else{
+   // Cubic Hermite over the two observations, using their own velocities.
+   const d=(end-start)/span,c=3*d-2*va-vb,g=va+vb-2*d
+   easeRemote(r,f,key,start+span*u*(va+u*(c+g*u)),va+u*(2*c+3*g*u),k)
+  }
+ }
+ function motionHeading(r,f){
+  const {a,b,span,u,lead}=f
+  const angular=cl((b.yaw-a.yaw)/span,-1.65,1.65)
+  const t=Math.min(lead,.21)
+  const bearing=a.yaw+(b.yaw-a.yaw)*u+angular*t*(1-t/.42)
+  easeRemote(r,f,'yaw',bearing,angular*(1-t/.21),15)
+  easeRemote(r,f,'v',(a.v+(b.v-a.v)*u)*f.rate,0,17)
+  r.shown=true
+ }
  function receivePeers(rows,rtt){
-  const keep=new Set(),now=performance.now()
+  const now=performance.now(),seen=new Set(),period=remotePeriod(race.roster.length,false)
   for(let [name,age,X,Y,Z,yaw,v,ice,moto,pct,id,d,x,laneId,leg,kind,h,vd,vx,vy,num] of rows){
    const legacy=id===undefined
    if(legacy){if(race.route.length!==1)continue;kind=6;leg=0;num=race.track;vd=vx=vy=h=0;d=s.d;x=0}
    const e=legacy?s.e:net.byId(id)
-   if(!e||kind===5||!activeRun||leg!==activeRun.index||num!==nextNum()||age>1700||e.cento&&e.cento!==num)continue
+   const prev=runners.get(name),server=race.now-age
+   seen.add(name)
+   if(prev&&server<=prev.latest.server)continue
+   if(!e||kind===5||!activeRun||leg!==activeRun.index||num!==nextNum()||age>1700||e.cento&&e.cento!==num){
+    runners.delete(name);continue
+   }
    const lane=e.lines?.[laneId]||null
-   if(laneId>=0&&!lane)continue
-   const last=runners.get(name),at=now-age-Math.min(250,rtt*.5)
-   const road=kind===0,offset=x-(road&&lane?net.park.band(lane,d):0)
-   const same=last&&last.e===e&&last.lane===lane&&last.kind===kind&&last.leg===leg&&
-    at-last.at<850&&d>=last.rawD-.75&&Math.abs(d-last.d)<14&&Math.abs(offset-last.offset)<4
-   const r=same?last:{d,offset,spin:0,stamp:now}
-   Object.assign(r,{e,lane,at,leg,num,kind,rawD:d,rawOffset:offset,h,yaw,v,vd,vx,vy,X,Y,Z,pct,ice,moto})
-   keep.add(name);runners.set(name,r)
+   if(laneId>=0&&!lane){runners.delete(name);continue}
+   const at=now-age-cl(rtt*.5,0,350),offset=x-(kind===0&&lane?net.park.band(lane,d):0)
+   const last=prev?.latest,gap=last?(server-last.server)*.001:0
+   const road=kind<=1,world=kind===2||kind===3
+   const same=last&&prev.leg===leg&&prev.num===num&&gap<1.6&&
+    (road?prev.kind<=1&&prev.e===e&&prev.lane===lane&&d>=last.d-.75&&
+     d-last.d<8+gap*(Math.max(last.vd,vd)+12)&&Math.abs(offset-last.offset)<5+gap*(Math.max(Math.abs(vx),Math.abs(last.vx))+6):
+     (world?prev.kind===2||prev.kind===3:prev.kind===kind)&&Math.hypot(X-last.X,Y-last.Y,Z-last.Z)<9+gap*(Math.max(v,last.v)+20))
+   const r=same?prev:{spin:prev?.spin||0,d,offset}
+   if(same)yaw=nearAngle(last.yaw,yaw)
+   const sample={server,at,d,offset,h,vd,vx,vy,X,Y,Z,yaw,v,kind}
+   if(!road){
+    sample.dx=-sin(yaw)*v;sample.dz=-cos(yaw)*v
+    if(kind===4||legacy){
+     sample.dx=same?cl((X-last.X)/gap,-80,80):0
+     sample.dz=same?cl((Z-last.Z)/gap,-80,80):0
+     sample.vy=same?cl((Y-last.Y)/gap,-80,80):0
+    }
+   }
+   pushMotion(r,sample,period,now)
+   Object.assign(r,{e,lane,leg,num,kind,rawD:d,pct,ice,moto})
+   runners.set(name,r)
   }
-  for(const name of runners.keys())if(!keep.has(name))runners.delete(name)
+  // The proximity list is limited to eight. A single missed row need not
+  // despawn and re-create a rider, but never retain a finisher or a new leg.
+  for(const [name,r] of runners)if(!seen.has(name)){
+   const row=race.roster.find(a=>a[0]===name)
+   if(!row||row[3]||(row[4]??0)!==r.leg||now-r.at>period*2+160)runners.delete(name)
+  }
  }
  function trackSample(e,d,lane,offset,grounded){
   d=cl(d,0,e.length)
@@ -19754,19 +19848,35 @@ function openClub(){
   return p
  }
  function peerPose(r,now){
-  const age=Math.max(0,(now-r.at)*.001)
-  if(age>1.65||r.num!==nextNum()||r.leg!==activeRun?.index)return null
-  const {kind,e,lane,vd,vx,vy}=r
-  const dt=cl((now-r.stamp)*.001,0,.1)
-  r.stamp=now
-  const lag=Math.min(age,kind===0?.285:.16)
-  const targetD=cl(r.rawD+vd*lag,0,e.length)
-  const goal=r.rawOffset+cl(vx*Math.min(lag,.12),-.94,.94)
-  const moving=age<.285&&kind===0
-  const weight=1-Math.exp(-dt*17)
-  const estimated=r.d+(moving?vd*dt:0)
-  r.d=kind!==0?targetD:cl(estimated+(targetD-estimated)*weight,Math.max(0,targetD-1.6),Math.min(e.length,targetD+.55))
-  if(kind===0){
+  if(now-r.at>1650||r.num!==nextNum()||r.leg!==activeRun?.index)return null
+  const {kind,e,lane}=r,f=motionFrame(r,now)
+  motionHeading(r,f)
+  const k=cl(13-r.period*.009,7,12)
+  if(kind>=2){
+   moveRemote(r,f,'X','dx',k)
+   moveRemote(r,f,'Z','dz',k)
+   const p=V(r.X,0,r.Z)
+   const dir=kind===4?net.vector(e,r.rawD):V(-sin(r.yaw),0,-cos(r.yaw))
+   if(kind===2){
+    p.y=W.ground(p.x,p.z);r.Y=p.y;r.YRate=0
+    dir.y=W.ground(p.x+dir.x*.5,p.z+dir.z*.5)-W.ground(p.x-dir.x*.5,p.z-dir.z*.5)
+   }else{
+    moveRemote(r,f,'Y','vy',14,kind===3?.46:.48,kind===3?15.6:0)
+    p.y=r.Y
+    if(kind===3){p.y=Math.max(p.y,W.ground(p.x,p.z));dir.y=cl(r.YRate/Math.max(4,r.v),-1,1)}
+   }
+   r.spin+=Math.min(f.dt,.1)*Math.max(0,r.v)
+   return {p,dir}
+  }
+  // Smooth longitudinal distance and lane-relative offset, then reconstruct
+  // tyre contact on the actual trail. Never interpolate a chord through rock.
+  const before=r.d
+  moveRemote(r,f,'d','vd',k)
+  moveRemote(r,f,'offset','vx',13,.21)
+  r.d=cl(r.d,0,e.length)
+  if(!f.reset&&f.b.vd>0&&r.d<before){r.d=before;r.dRate=Math.max(0,r.dRate)}
+  const grounded=kind===0
+  if(grounded){
    if(lane)r.d=Math.min(r.d,lane.b)
    else{
     // Do not infer a jump from speed. Hold at the lip until a takeoff arrives.
@@ -19774,31 +19884,18 @@ function openClub(){
     if(lip)r.d=lip.d
    }
   }
-  r.offset=kind===0?r.offset+(goal-r.offset)*weight:goal
-  r.spin+=dt*(moving||age<.16?r.v:0)
-  if(kind===2||kind===3||kind===6){
-   // A real shortcut has no track coordinates. Follow the terrain until takeoff.
-   const dir=V(-sin(r.yaw),0,-cos(r.yaw))
-   let p=V(r.X,r.Y,r.Z).addScaledVector(dir,kind===6?0:Math.min(.11,age)*r.v)
-   if(kind===2){
-    p.y=W.ground(p.x,p.z);dir.y=W.ground(p.x+dir.x*.5,p.z+dir.z*.5)-W.ground(p.x-dir.x*.5,p.z-dir.z*.5)
-   }else if(kind===3){p.y+=vy*lag-7.8*lag*lag;dir.y=cl(vy/Math.max(4,r.v),-1,1)}
-   return {p,dir}
-  }
-  if(kind===4){
-   const p=V(r.X,r.Y,r.Z)
-   return {p,dir:net.vector(e,r.rawD)}
-  }
-  const grounded=kind===0,steer=cl(vx/Math.max(4,vd),-.68,.68)
+  if(!f.reset)r.spin+=Math.min(Math.max(0,r.d-before),f.dt*(r.v+5)*1.6)
+  const steer=cl(r.offsetRate/Math.max(4,r.dRate),-.68,.68)
   const sample=u=>trackSample(e,r.d+u,lane,r.offset+u*steer,grounded)
   const p=sample(0),back=sample(-.58),front=sample(.58)
   if(!grounded){
-   p.y+=r.h+vy*lag-5.8*lag*lag
+   moveRemote(r,f,'h','vy',18,.5,11.6)
+   p.y+=r.h
    if(e.cento||r.h>=0&&!lane&&Math.abs(r.offset)<net.width(e,r.d)){
     p.y=Math.max(p.y,trackSample(e,r.d,null,r.offset,true).y)
    }
-   front.y+=cl(vy/Math.max(6,vd),-.9,.9)
-  }
+   front.y+=cl(r.hRate/Math.max(6,r.dRate),-.9,.9)
+  }else{r.h=f.b.h;r.hRate=0}
   const dir=front.sub(back)
   if(race?.manual){const len=Math.hypot(dir.x,dir.z);dir.x=-sin(r.yaw)*len;dir.z=-cos(r.yaw)*len}
   return {p,dir}
@@ -19821,11 +19918,11 @@ function openClub(){
   const m=Math.round(Math.abs(delta))
   return place+(m<2?'  Vicino':delta>0?'  Avanti ':'  Dietro ')+(m<2?'':m+' m')
  }
- function rivals(dt){
+ function rivals(dt,renderTime=performance.now()){
   if(!s.remoteRace)return
   rivalCrown.visible=false
   stat.position=s.rank=race?.rank||1
-  const t=performance.now(),used=new Set(),viewQ=cam.getWorldQuaternion(new T.Quaternion())
+  const t=renderTime,used=new Set(),viewQ=cam.getWorldQuaternion(new T.Quaternion())
   for(const b of bots)b.model.rider.visible=false
   const visible=[]
   for(const [name,r] of runners){
@@ -19995,13 +20092,22 @@ function openClub(){
   if(park&&a.park){
    if(a.roster.length>park.seen&&parkRide){ding();sayPark('+ '+(a.roster.length-park.seen)+' PILOTI')}
    park.seen=a.roster.length
-   const keep=new Set()
-   for(const [idx,age,x,z,h,yaw,v,kit,tyre,gesture,best,jersey,medal,head] of a.park){
+   const keep=new Set(),now=performance.now(),period=remotePeriod(a.roster.length,true)
+   for(let [idx,age,x,z,h,yaw,v,kit,tyre,gesture,best,jersey,medal,head] of a.park){
     const name=a.roster[idx]?.[0]
     if(!name||name===a.me)continue
-    const p=park.peers.get(name)||{name,x,z,yaw}
-    Object.assign(p,{tx:x,tz:z,h,a:yaw,v,kit,tyre,gesture,best,jersey,medal,head,at:performance.now()-age-Math.min(250,ping/2)})
-    keep.add(name);park.peers.set(name,p)
+    keep.add(name)
+    const prev=park.peers.get(name),last=prev?.latest,server=a.now-age
+    if(last&&server<=last.server)continue
+    const gap=last?(server-last.server)*.001:0
+    const same=last&&gap<1.6&&Math.hypot(x-last.x,z-last.z)<6+gap*(Math.max(v,last.v)+10)
+    const p=same?prev:{name,x,z,yaw}
+    const at=now-age-cl(ping*.5,0,350)
+    if(same)yaw=nearAngle(last.yaw,yaw)
+    const vy=same&&h>0?cl((h-last.h)/gap-8*gap,-36,25):0
+    pushMotion(p,{at,server,x,z,h,v,head,yaw,vy,dx:-sin(yaw)*v,dz:-cos(yaw)*v},period,now)
+    Object.assign(p,{tx:x,tz:z,kit,tyre,gesture,best,jersey,medal})
+    park.peers.set(name,p)
    }
    for(const name of park.peers.keys())if(!keep.has(name))park.peers.delete(name)
   }
@@ -20081,9 +20187,14 @@ function openClub(){
   for(const p of peers.values()){
    const age=cl((now-p.at)*.001,0,6)
    if(age>5.7)continue
-   const lag=Math.min(.29,age)*p.v,blend=1-Math.exp(-dt*13)
-   p.x+=(p.tx-sin(p.a)*lag-p.x)*blend;p.z+=(p.tz-cos(p.a)*lag-p.z)*blend
-   p.yaw+=Math.atan2(sin(p.a-p.yaw),cos(p.a-p.yaw))*blend
+   const f=motionFrame(p,t),k=cl(13-p.period*.009,7,12)
+   motionHeading(p,f)
+   moveRemote(p,f,'x','dx',k)
+   moveRemote(p,f,'z','dz',k)
+   easeRemote(p,f,'head',f.a.head+(f.b.head-f.a.head)*f.u,0,14)
+   if(f.b.h>0)moveRemote(p,f,'h','vy',17,.46,16)
+   else easeRemote(p,f,'h',0,0,23)
+   p.h=Math.max(0,p.h)
    p.y=map.height(p.x,p.z)+p.h;p.d=Math.hypot(q.x-p.x,q.z-p.z)
    if(p.d<2.6&&Math.abs(q.y-p.y)<1.2&&p.gesture&6&&q.gesture&6&&now>q.high){
     q.high=now+2300;sayPark('CINQUE!  '+p.name);ding(1220);rideVR.feedback(.65,100)
@@ -20437,7 +20548,7 @@ function openClub(){
   hud();engineUI();dangerHud();sky.position.copy(rig.position)
   if(s.e.cento&&!drone){
    drawActors(dt);rivalMarker();cupFrame();cupRain()
-   cabin50.rivals(dt);centoWorld.render(s.e,s.d,s.time)
+   cabin50.rivals(dt,t);centoWorld.render(s.e,s.d,s.time)
   }else{
   const tiny=s.e.home&&!drone,travel=s.e.trip&&!drone
   if(!tiny&&!travel){highlight();depths(t*.001)}else{bath.visible=dust.visible=strata.visible=underSky.visible=false}
@@ -20450,7 +20561,7 @@ function openClub(){
   cupFrame();cupRain();soapFrame();skywayFrame();cityFrame();shieldFrame();runwayLights();tripFrame(travel);novaFrame(travel)
   if(tiny||travel){headlight.intensity=0;dawnLight.visible=false}
   headlight.visible=headlight.intensity>.01
-  cabin50.rivals(dt);summitVR.render(dt)
+  cabin50.rivals(dt,t);summitVR.render(dt)
   centoWorld?.approach()
   mxRender(t)
   }
