@@ -13,6 +13,10 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 
 ## Il rifugio e la carriera
 
+Prima di partire scegli **Guida assistita** per seguire le curve della strada o **Guida libera** per decidere la direzione con il manubrio. In libera, a manubrio dritto la bici continua in linea retta anche se la pista curva. Se esci riparti da fermo su un tratto sicuro della tappa. Il tempo continua e la prova resta valida. Il rientro manuale con X sul controller sinistro o R sulla tastiera rende la tappa un allenamento. In multiplayer la modalità la sceglie chi apre la stanza.
+
+Le due modalità usano la stessa carreggiata. Lascia spazio per impostare la curva prima dei tornanti, raccorda ponti e sentieri e conserva le luci di passaggio degli interni. Dimensiona la mesh e i limiti di guida con lo stesso profilo. L'inclinazione della bici dipende dai contatti delle ruote con la superficie. In VR mantieni l'orizzonte indipendente dal telaio.
+
 La Grande avventura percorre le tappe dalla 1 alla 50. La stessa selezione è suddivisa in dieci campionati tematici oppure in quattro gruppi di difficoltà. I tracciati oltre la cinquantesima tappa sono archiviati. La mappa dei percorsi nel rifugio è il tavolo con dieci miniature, una per tema. Per selezionarle punta il controller e usa il grilletto o A.
 
 Ogni tappa ha 12 terreni lungo la strada. Si possono anche selezionare i palazzi di Venezia e della tappa 39 che hanno una propria posizione nella scena. Sui palazzi compare una targa con il nome e il livello della proprietà. Conserva l'ordine degli edifici e gli identificativi dei terreni durante le revisioni. Le case nuove crescono dalle fondamenta alla dimora completa. Dal secondo livello si entra nel salotto e nel garage. Gli arredi, i trofei e i veicoli si gestiscono nel rifugio. Il cartello deve essere leggibile dalla direzione di marcia. Controlla la vista dal manubrio prima di inserire ostacoli sul bordo. Le ruote e la moto modificano anche il mezzo in primo piano.

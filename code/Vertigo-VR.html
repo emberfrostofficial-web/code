@@ -722,14 +722,62 @@ function elevated(T,course){
   const angle=e=>{let v=vector(e,0,13);return Math.atan2(v.dot(right(forward)),v.dot(forward))}
   node.out.sort((a,b)=>angle(a)-angle(b))
  }
- function width(e,d){if(e.cento){return e.ridge.width(d)}if(e.special)return e.home?3.16:3.34;if(e.depth)return e.half;if(e.fault)return 2.64;if(e.cut)return trailWidth(e,d);
-  let w=e.main?[1.86,1.63,1.51,1.78,1.74,1.86,1.78,1.62,1.71,1.96][e.n]:1.57
-  let t=sat(min(d,e.length-d)/10)
-  let half=mix(1.86,w,t)+.065*sin(d*.19)*t
-  const p=vrPanel(e,d)
-  if(p)half=mix(half,p.kind==='ledge'?1.04:p.kind==='rope'?1.15:1.26,vrSmooth(min(d-p.a,p.b-d)/10))
-  return half
+// Sample gentle changes in width once, before the terrain, banks, bridges,
+ // vegetation and deck meshes all consume the same half-width in metres.
+ function buildWidths(e){
+  const count=Math.ceil(e.length),profile=new Float32Array(count+1)
+  const zones=course.bridges||[]
+  for(let i=0;i<=count;i++){
+   const d=i*e.length/count,fade=vrSmooth(min(d,e.length-d)/18)
+   const a=vector(e,d-7,5),b=vector(e,d+7,5)
+   const bend=abs(Math.atan2(a.x*b.z-a.z*b.x,a.x*b.x+a.z*b.z))
+   let road=e.main?6.48+2.18*vrSmooth(bend/.84):3.02
+   const place=e.from+(e.to-e.from)*d/e.length
+   if(e.main){
+    for(const [first,last] of zones){
+     const u=vrSmooth(min(place-first+16,last-place+16)/16)
+     if(u>0)road=mix(road,4.27,u)
+    }
+    for(const f of e.views||[]){
+     const u=vrSmooth(min(d-f.a+12,f.b-d+12)/12)
+     if(u>0)road=mix(road,f.kind==='ledge'?3.64:4.08,u)
+    }
+    if(e.weak)road=mix(road,4.2,vrSmooth(min(d-e.weak.a+16,e.weak.b-d+16)/12))
+    // Preserve clearance at the portals leading into scenery built at a fixed scale.
+    if(e.id===8)road=mix(road,3.2,vrSmooth((29-abs(66-d))/18))
+   }
+   let w=mix(e.main?6.4:3.02,road,fade)
+   if(e.id===53)w=mix(1.86,w,vrSmooth((e.length-d)/24))
+   const t=vector(e,d-1),u=vector(e,d+1)
+   const curve=abs(Math.atan2(t.x*u.z-t.z*u.x,t.x*u.x+t.z*u.z))
+   const limit=1.44*Math.hypot(t.x,t.z)/max(.001,curve)
+   profile[i]=max(1.95,min(w,limit))
+  }
+  // Prevent a hairpin from reversing the winding of the inside edge.
+  for(let k=1;k<=count;k++)profile[k]=min(profile[k],profile[k-1]+.18)
+  for(let k=count-1;k>=0;k--)profile[k]=min(profile[k],profile[k+1]+.18)
+  return profile
  }
+ function width(e,d){
+  if(e.cento)return e.ridge.width(d)
+  if(e.special)return e.home?3.16:3.34
+  if(e.depth)return e.half
+  if(e.fault)return 2.92
+  if(e.cut)return max(2.57,trailWidth(e,d))
+  if(!e.wideProfile||e.widthViews!==e.views){
+   e.widthViews=e.views;e.wideProfile=buildWidths(e)
+  }
+  const p=e.wideProfile,k=sat(d/e.length)*(p.length-1)
+  return mix(p[floor(k)],p[min(p.length-1,floor(k)+1)],k-floor(k))
+ }
+
+
+
+
+
+
+
+
  let hcount=0
  for(let e of edges){
   let d=e.from===112?67:81+(e.id*37)%57
@@ -851,7 +899,7 @@ function newSectors(T,net){
  addDreamTrack(home)
  home.tokens=[66,135,238,349,457].map((z,i)=>({d:home.station(z),x:[0,-1.36,1.42,0,-1.54][i]}))
  const e=edges[11],A=d=>point(e,d)
- let ctrl=[A(40),A(51),V(-12,3619,1425),V(37,3626,1460),V(105,3611,1510),V(186,3597,1551),V(250,3577,1554),V(295,3558,1516),A(411),A(425)]
+ let ctrl=[A(40),A(51),V(-12,3619,1425),V(37,3626,1460),V(105,3611,1510),V(186,3597,1551),V(250,3577,1554),V(292,3558,1517),V(280,3554,1483),V(273,3552,1463),V(278,3551,1453),V(291,3550,1451),A(425)]
  const air=net.airway=route(77,e,'Arcata del vento',40,425,ctrl)
  air.aero=true
  for(let p of air.points){
@@ -2340,7 +2388,7 @@ for(const e of net.all()){
     let p=A(j+q,x,lip(q))
     roadUV.set(p,[j+q,x]);return p
    }
-   let w=1.46,a=lipPt(-w,t),b=lipPt(w,t),c=lipPt(-w,t+.5),f=lipPt(w,t+.5)
+   let w=Math.max(1.46,half(e,j+t)-.12),a=lipPt(-w,t),b=lipPt(w,t),c=lipPt(-w,t+.5),f=lipPt(w,t+.5)
    quad(a,b,f,c,0xb37340)
    for(let k of [-1,1]){
     let x=k*w
@@ -2363,8 +2411,8 @@ for(const e of net.all()){
   }
   if(jump.gap){
    let end=j+jump.gap
-   for(let x of [-1,1])beam(A(end,x*1.53,-1.2),A(end,x*1.53,1.1),.115,.115,teal,1.6)
-   for(let i=0;i<4;i++)beam(A(end+i*.5,-1.5,.025),A(end+i*.5,1.5,.025),.24,.045,teal,1.36)
+   for(let x of [-1,1])beam(A(end,x*(half(e,end)-.075),-1.2),A(end,x*(half(e,end)-.075),1.1),.115,.115,teal,1.6)
+   for(let i=0;i<4;i++)beam(A(end+i*.5,-half(e,end)+.1,.025),A(end+i*.5,half(e,end)-.1,.025),.24,.045,teal,1.36)
    if(jump.gap>30&&!jump.cliff){
     for(let q of [.2,.45,.7]){
      let t=j+jump.gap*q
@@ -3142,7 +3190,7 @@ function windPhysics(s,a,dt,steer){
  a.windForce=field*(.09+.91*core)
  if(a.windForce>.42)a.caught=true
  if(a.dist<26){
-  const delta=a.windForce*dt*14
+  const delta=a.windForce*dt*a.g*.16
   a.vy+=delta
   a.h0-=delta*a.t
   a.T=(a.vy+Math.sqrt(a.vy*a.vy+2*a.g*a.h0))/a.g
@@ -3596,7 +3644,74 @@ function ride(T,W,robot=null){
   s.hazard=e.hazards.findIndex(o=>o.d>d);if(s.hazard<0)s.hazard=e.hazards.length
   s.ramp=e.ramps.findIndex(j=>j.d>d);if(s.ramp<0)s.ramp=e.ramps.length
  }
+ // Coordinates d and x locate the tyres on the mesh. Only steering changes the
+ // bicycle's compass bearing. Reproject a world-space step into each road slice.
+ function directStep(e,d,dt,v,steer){
+  const entering=s.guideEdge!==e
+  if(entering){s.guideEdge=e;s.roadSpeed=0}
+  const traction=cl(s.grip??1,.5,1)
+  const yawLimit=min(1.48,(13.4+3.1*traction)/max(1,v))
+  const maxLock=Math.atan(1.17*yawLimit/max(1,v))
+  const demand=cl(steer,-1,1)*min(.55,maxLock)
+  const lock=s.directLock||0
+  s.directLock=lock+cl(demand-lock,-dt*2.35,dt*2.35)
+  const rate=s.air?steer*.38:cl(v*Math.tan(s.directLock)/1.17,-yawLimit,yawLimit)*(.78+.22*traction)
+  const bearing=s.yaw-.5*dt*rate
+  s.yaw-=dt*rate;s.turnRate=rate
+  const p=sideAt(e,d,s.x),forward=dir(e,d)
+  const rel=angle(bearing,yaw(forward))
+  if(abs(rel)>1.49&&!s.air){s.wrongWay=true;return 0}
+  const grade=forward.y/Math.sqrt(max(.035,1-forward.y*forward.y))
+  const travel=dt*v/Math.hypot(1,grade*cos(rel))
+  const tx=p.x-travel*sin(bearing),tz=p.z-travel*cos(bearing)
+  let u=d+cl(dt*v*cos(rel),0,e.length-d),lat=s.x
+  // Solve the horizontal plane equation of the cross-section, including
+  // the change in arc length at the inside and outside of a corner.
+  for(let k=0;k<4;k++){
+   const a=point(e,u),b=dir(e,u),q=Math.hypot(b.x,b.z)||1
+   const fx=b.x/q,fz=b.z/q,dx=tx-a.x,dz=tz-a.z
+   lat=dz*fx-dx*fz
+   const gap=dx*fx+dz*fz
+   if(abs(gap)<.00001)break
+   if(u>=e.length-.000001&&gap>=0){u=e.length+gap/max(.25,q);break}
+   const side=k===0?1:cl(1-lat*(s.localCurvature||0),.36,2)
+   const prev=u
+   u=cl(u+gap/max(.22,q*side),d,e.length)
+   if(u===prev)break
+   if(k===0){
+    const t=dir(e,u)
+    s.localCurvature=angle(yaw(t),yaw(b))/(u-prev)
+   }
+  }
+  s.directVX=(lat-s.x)/dt
+  s.roadSpeed=(u-d)/dt
+  s.wheelSteer=rel
+  return u-d
+ }
+ function missedDeck(){
+  if(s.fall)return
+  s.air=null;s.roam=null;s.glider=null;s.trick=null;s.fall=.001
+  s.v=0;s.autoHelp=true;s.edgeRisk=0;s.push=0;s.wrongWay=false
+  s.hits++;s.combo=s.streak=0
+ }
+ function resumeDeck(){
+  const g=s.guideStage
+  const lower=g?.e===s.e?g.start:0
+  const spot=s.lastDeck
+  if(spot?.e===s.e&&spot.d<=s.d&&spot.d>=lower&&s.d-spot.d<35)s.d=spot.d
+  else s.d=max(lower,s.d-6)
+  recover(true,g)
+  s.returnHold=.42;s.autoHelp=true;s.offGrace=.68
+  s.lastDeck=null;s.edgeRisk=0;s.returnCount=(s.returnCount||0)+1
+ }
+ function outsideFork(e,d,x){
+  const q={e,d,x,vx:0,push:0,veniceSide:Math.sign(x)}
+  centoClamp(q)
+  return Math.abs(x-q.x)>.045
+ }
+
  function respawn(e=edges[0],d=0){
+  Object.assign(s,{directRide:false,guideStage:null,turnRate:0,directLock:0,returnCount:0,autoHelp:false,lastDeck:null,returnHold:0,wrongWay:false,guideEdge:null,roadSpeed:0,visiblePitch:0})
   Object.assign(s,{v:0,time:0,distance:0,turn:0,x:0,vx:0,energy:.73,ready:true,boosting:false,land:0,air:null,h:0,free:false,
   finish:false,top:0,jumps:0,flight:0,resp:0,lap:1,clears:0,hits:0,streak:0,impact:0,success:0,
   fall:0,port:0,edgeRisk:0,hitLag:0,drop:0,lane:null,score:0,combo:0,comboTime:0,transfers:0,
@@ -3609,7 +3724,7 @@ function ride(T,W,robot=null){
   resetHunt(s);resetTrip(s);resetMotor(s)
   s.veniceSide=0;s.wheelSteer=0
   set(e,d)
-  s.ground=point(e,d);s.yaw=yaw(dir(e,d));s.slope=dir(e,d).y
+  s.ground=point(e,d);s.yaw=yaw(dir(e,d));s.slope=dir(e,d).y;s.h=park.ramp(e,d)+(e.cento?centoSurface(e,d,s.x):0)
  }
  // A manual reset uses the last road coordinate, even after a long free descent.
  // Never place the rider ahead of that coordinate or in the previous timed stage.
@@ -3644,7 +3759,7 @@ function ride(T,W,robot=null){
   if(manual){
    const spot=rescuePoint(stage)
    e=spot.e;d=spot.d;x=spot.x
-   Object.assign(s,{wheelSteer:0,bank:0,dive:0,shake:0,hitLag:0,impact:0,ache:0,land:0,buffer:0,
+   Object.assign(s,{directLock:0,turnRate:0,directVX:0,roadSpeed:0,wrongWay:false,autoHelp:false,lastDeck:null,wheelSteer:0,bank:0,dive:0,shake:0,hitLag:0,impact:0,ache:0,land:0,buffer:0,
     spring:0,fork:0,bump:0,boosting:false,boostTime:0,slipTime:0,draft:0,faultTravel:false,
     veniceSide:Math.sign(x),softTime:0,cutLock:0,spin:0,landing:'',landingTime:0})
   }else{
@@ -3845,20 +3960,23 @@ function ride(T,W,robot=null){
    s.vx+=dt*(steer*17-s.vx*(steer?1.62:2.55))
    s.vx=cl(s.vx,-9.8,9.8)
   }
+  if(s.directRide)s.vx=s.directVX
   s.x+=s.vx*dt
-  if(s.e.cento)centoClamp(s,steer)
-  if(s.e.special&&abs(s.x)>width(s.e,s.d)-.18){s.x=sign(s.x)*(width(s.e,s.d)-.18);s.vx=0}
+  if(!s.directRide&&s.e.cento)centoClamp(s,steer)
+  if(!s.directRide&&s.e.special&&abs(s.x)>width(s.e,s.d)-.18){s.x=sign(s.x)*(width(s.e,s.d)-.18);s.vx=0}
   a.h=a.h0+a.vy*a.t-.5*a.g*a.t*a.t;s.h=a.h
   if(a.vy-a.g*a.t<=0){
    const b=sideAt(s.e,s.d,s.x).y
    let hit
    if(s.e.cento){
+    if(s.directRide&&outsideFork(s.e,s.d,s.x)&&a.h<=centoSurface(s.e,s.d,s.x)+.05){missedDeck();return}
     const deck=centoSurface(s.e,s.d,s.x)+park.ramp(s.e,s.d)
     if(park.valid(s.e,s.d)&&a.h<=deck+.009)hit={e:s.e,d:s.d,x:s.x,l:null,h:b+deck}
    }else hit=park.contact(s.e,s.d,s.x,b+a.h,b+old,!s.e.special)
    if(hit){touchdown(hit);return}
   }
   if(a.h<min(0,park.relief(a.start,s.d))-1.05||a.t>a.T+.24){
+   if(s.directRide){missedDeck();return}
    if(!robot&&s.free&&mount.begin('flight'))return
    if(a.h< -6.5||a.t>a.T+1.15)crash(true)
   }
@@ -3876,11 +3994,12 @@ function ride(T,W,robot=null){
   s.cadence+=(rpm-s.cadence)*(1-exp(-dt*12))
   s.crank=(s.crank+s.cadence*dt)%(PI*2)
   s.dive+=((i.brake?1:0)-s.dive)*(1-exp(-dt*8))
-  let yawRate=s.roam?-s.roam.turn:angle(s.yaw,yaw(dir(s.e,s.d+4,3)))*min(3,s.v*.125)
+  let yawRate=s.directRide?-s.turnRate:s.roam?-s.roam.turn:angle(s.yaw,yaw(dir(s.e,s.d+4,3)))*min(3,s.v*.125)
   let lean=cl(-yawRate*.66+s.turn*.18,-.54,.54)
   s.bank+=((onRoad?lean:0)-s.bank)*(1-exp(-dt*8))
  }
  function step(dt,i){
+  if(s.directRide&&s.returnHold>0){s.returnHold=max(0,s.returnHold-dt);s.time+=dt;s.resp=max(0,s.resp-dt);s.v=0;i.jump=i.nos=i.detach=false;i.trick='';return}
   s.vrPedals=i.throttle!=null; if(!robot)stepNos(s,i,dt,say)
   mechanics(dt,i)
   let e=s.e,d=s.d,steer=cl(i.x||0,-1,1),v=s.v
@@ -3893,7 +4012,7 @@ function ride(T,W,robot=null){
   if(!s.air)s.flyCam=max(0,s.flyCam-dt*1.45)
   if(s.fall){
    s.fall+=dt;s.h=-min(8.5,13*s.fall*s.fall)
-   if(s.fall>.92)recover()
+   if(s.directRide){if(s.fall>.32)resumeDeck()}else if(s.fall>.92)recover()
    i.jump=false;i.trick='';return
   }
   if(s.glider){pilot.step(dt,i);return}
@@ -3904,6 +4023,7 @@ function ride(T,W,robot=null){
     if(s.arm&&s.air?.cliff){pilot.launch(e,d);return}
    }else say('Tuta disponibile sulle scogliere e sui ponti in frana')
   }
+  if(s.directRide){i.detach=false;if(s.roam){missedDeck();return}}
   if(s.roam){mount.rideDirt(dt,i);return}
   if(e.special||e.cento)i.detach=false
   if(i.detach&&!robot){
@@ -3920,16 +4040,16 @@ function ride(T,W,robot=null){
    const ahead=entry.at-d
    if((i.secret&&ahead<=70)||(!robot&&s.free&&ahead<29&&steer*entry.sign>.5))s.pathChoice=1
    if(!robot&&steer*entry.sign<-.5)s.pathChoice=0
-   if(s.pathChoice){steer=0;s.offGrace=.2}
+   if(s.pathChoice&&!s.directRide){steer=0;s.offGrace=.2}
   }
-  if(s.cutLock>0&&(e.cut||e.fault)&&steer*e.sign>0)steer=0
+  if(!s.directRide&&s.cutLock>0&&(e.cut||e.fault)&&steer*e.sign>0)steer=0
   const escape=e.weak?.detour
   if(escape&&!s.arm&&!s.lane&&!s.air&&d<=escape.a&&d>=escape.a-78&&(i.secret||!robot&&steer*escape.k>.53&&d>escape.a-17))s.divert=e
   i.secret=false
   if((e.id!==8||i.select!=null)&&(remaining<96||i.select!=null)&&s.opts.length>1&&!s.air&&!s.lane){
    if(i.select!=null&&i.select>=0&&i.select<s.opts.length)s.choice=i.select
-   else if(steer<-.38)s.choice=0
-   else if(steer>.38)s.choice=s.opts.length-1
+   else if(!s.directRide&&steer<-.38)s.choice=0
+   else if(!s.directRide&&steer>.38)s.choice=s.opts.length-1
   }
   s.turn+=(steer-s.turn)*(1-exp(-dt*7))
   s.boosting=!!((i.boost&&s.ready||s.boostTime>0)&&!i.brake&&!s.hitLag)
@@ -3961,7 +4081,8 @@ function ride(T,W,robot=null){
   const prevSteer=s.wheelSteer||0
   s.wheelSteer=v<.08?0:prevSteer+cl(wantedSteer-prevSteer,-dt*2.7,dt*2.7)
   const heading=robot||s.air?0:s.wheelSteer
-  const advance=dt*v*cos(heading)
+  const advance=s.directRide?directStep(e,d,dt,v,steer):dt*v*cos(heading)
+  if(s.directRide&&s.wrongWay){missedDeck();return}
   // Small jumps bridge separated slabs. A clear safety pane remains for
   // slow riders and anyone who brakes before the lip.
   if(!s.air&&!s.lane&&!i.brake&&v>5.6&&e.vrJoints?.some(m=>d<m&&d+advance>=m)){
@@ -3997,6 +4118,15 @@ function ride(T,W,robot=null){
    }
    if(e.fault&&s.faultTravel){s.faultTravel=false;s.passages++;earn('Faglia superata!',320,.33)}
    d=d-e.length+(e.out||0)
+   if(s.directRide&&s.choice<0&&s.opts.length>1){
+    const from=sideAt(e,e.length,s.x)
+    let best=Infinity
+    for(const [k,path] of s.opts.entries()){
+     const v=point(path,min(10,path.length)).sub(from)
+     const cost=abs(angle(s.yaw,yaw(v)))+(k===s.default?0:.045)
+     if(cost<best){best=cost;s.choice=k}
+    }
+   }
    let f=next()
    if(e.id===53&&f?.id===54){
     f=net.trip;resetTrip(s);s.air=s.trick=null;s.h=s.vx=0;if(robot)s.x=0;s.free=!robot
@@ -4011,7 +4141,7 @@ function ride(T,W,robot=null){
    if(e.id===8&&d<3){s.adventure=true;s.stars=s.coins=s.gusts=s.soap=s.docks=s.padMask=s.gustMask=0;s.shield=s.shieldTaken=false}
    if(!s.air){
      if(robot){s.x*=.45;s.vx*=.55}
-     else if(!e.cento&&!s.free){const lim=max(.1,width(e,d)-.18);s.x=cl(s.x,-lim,lim)}
+     else if(!s.directRide&&!e.cento&&!s.free){const lim=max(.1,width(e,d)-.18);s.x=cl(s.x,-lim,lim)}
     }
   }
   if(jump&&e.ramps[s.ramp]===jump&&old<=jump.d&&d>=jump.d&&v>0){
@@ -4020,6 +4150,7 @@ function ride(T,W,robot=null){
   }
   if(s.arm&&!s.lane&&(s.air?.cliff||e.weak?.chain&&d>=e.weak.a-9)){pilot.launch(e,d);i.jump=false;return}
   if(!s.air&&!s.lane&&e.weak?.gone(d)){
+   if(s.directRide){missedDeck();return}
    s.bridgeFall++
    if(!robot&&mount.begin('bridge'))return
    crash(true);return
@@ -4031,7 +4162,7 @@ function ride(T,W,robot=null){
    e=s.e;d=s.d
   }else{
    let l=s.lane
-   if(l)s.x+=park.band(l,d)-park.band(l,old)
+   if(l&&!s.directRide)s.x+=park.band(l,d)-park.band(l,old)
    if(l&&d>=l.b){
     if(l.bypass){earn('Ponte evitato',160,.24);s.laneBoost=2.2}
     s.lane=l=null
@@ -4039,7 +4170,7 @@ function ride(T,W,robot=null){
    let center=park.band(l,d),w=l?l.half:width(e,d)
    if(!robot){
     // No spring, passive steering, or residual side velocity at neutral.
-    s.vx=v*sin(heading)
+    s.vx=s.directRide?s.directVX:v*sin(heading)
     if(v<.015)s.push=0
    }else{
     let target=center+(i.offset||0)*cl(remaining/12,0,1)*cl(d/8,0,1)
@@ -4047,19 +4178,22 @@ function ride(T,W,robot=null){
     s.vx+=dt*cl((target-s.x)*102-18*s.vx,-55,55)
    }
    s.x+=(s.vx+s.push)*dt;s.push*=exp(-dt*5.6)
-   if(e.cento)centoClamp(s,steer)
-   if(!robot&&!s.free&&!e.cento&&!e.special&&!l&&abs(s.x)>w-.18){s.x=sign(s.x)*(w-.18);s.vx=s.push=0}
-   if(e.special&&abs(s.x)>w-.18){s.x=sign(s.x)*(w-.18);s.vx=0;s.push=0;s.v*=.994}
-   if(e.cento)w=e.ridge.maxX(d)
+   if(e.cento&&s.directRide&&outsideFork(e,d,s.x)){missedDeck();return}
+   if(e.cento&&!s.directRide)centoClamp(s,steer)
+   if(!robot&&!s.directRide&&!s.free&&!e.cento&&!e.special&&!l&&abs(s.x)>w-.18){s.x=sign(s.x)*(w-.18);s.vx=s.push=0}
+   if(!s.directRide&&e.special&&abs(s.x)>w-.18){s.x=sign(s.x)*(w-.18);s.vx=0;s.push=0;s.v*=.994}
+   if(e.cento&&!s.directRide)w=e.ridge.maxX(d)
    s.edgeRisk=cl((abs(s.x-center)-w+.43)/.46,0,1)
-   if(abs(s.x-center)>w+.045||!l&&!park.valid(e,d)){
+   if(abs(s.x-center)>w+(s.directRide?-.12:.045)||!l&&!park.valid(e,d)){
     let alt=e.lines.find(b=>!b.lower&&park.open(b,d)&&abs(s.x-park.band(b,d))<b.half)
     if(alt)s.lane=alt
     else if(l&&abs(s.x)<width(e,d)&&park.valid(e,d)&&abs(park.relief(l,d))<.8)s.lane=null
+    else if(s.directRide){missedDeck();return}
     else if(s.free&&!robot&&mount.begin('edge'))return
     else {crash(true);return}
    }
    s.h=s.lane?park.relief(s.lane,d):park.ramp(e,d)+(e.cento?centoSurface(e,d,s.x):0)
+   if(s.directRide&&!s.lane&&abs(s.x)<w-.45&&(!s.lastDeck||s.lastDeck.e!==e||d-s.lastDeck.d>8))s.lastDeck={e,d:max(0,d-3)}
   }
   if(s.fall)return
   if(e.cento)centoGates(s,e,old,d,earn)
@@ -4092,7 +4226,7 @@ function ride(T,W,robot=null){
   s.drop+=max(0,oldY-s.ground.y)
   s.slope=dir(e,d,5).y
   let f=sample(d+min(9,4+v*.18)).sub(sample(max(0,d-1.6)))
-  if(f.lengthSq()>.1){
+  if(!s.directRide&&f.lengthSq()>.1){
    // Include the speed of the outer wheel on bends and narrowing forks.
    const mx=s.ground.x-wheelFromX,mz=s.ground.z-wheelFromZ
    const moved=mx*mx+mz*mz
@@ -4437,7 +4571,7 @@ function race(T,W,sim){
   for(const b of bots){
    const i=b.id,paired=i===id,at=paired?d:d+6+Math.floor(i/2)*5.7+(i%2)*1.62
    b.drive.respawn(e,min(e.length-1,at))
-   b.s.x=paired?1.02:(i%2?1:-1)*.84;if(e.cento>=28){centoClamp(b.s);b.s.h=centoSurface(e,b.s.d,b.s.x)}b.s.ground=W.net.sideAt(b.s.e,b.s.d,b.s.x)
+   b.s.x=paired?1.02:(i%2?1:-1)*.84;if(e.cento>=28){centoClamp(b.s);b.s.h=centoSurface(e,b.s.d,b.s.x)}b.s.ground=W.net.sideAt(b.s.e,b.s.d,b.s.x);if(!e.cento)b.s.h=W.net.park.ramp(e,b.s.d)
    b.delay=paired?0:b.cap>30?.03:.18+((i*3)%7)*.087
    b.lastPass=-99;b.ahead=!paired;b.reward=-99;b.rival=null;b.atGoal=0;b.oops=0
   }
@@ -5300,18 +5434,19 @@ const gearVR=(()=>{
   skeleton.rod(hub,P(0,hub.y+.312*cos(a),hub.z+.312*sin(a)),.0025,alloy,.0025,4)
  }
  // Rounded hips, jersey and shoulder caps hide the joint ends from above.
- skeleton.ell(P(0,-.655,.148),.227,.133,.16,pad)
- skeleton.ell(P(0,-.527,.149),.208,.165,.154,leather)
- skeleton.ell(P(0,-.367,.16),.226,.233,.145,jersey)
- skeleton.ell(P(0,-.26,.152),.248,.092,.13,jersey)
- skeleton.tube([P(0,-.25,.018),P(0,-.353,.012),P(0,-.461,.028)],.007,black)
+ skeleton.finish();const upperRider=group(rig),jerseyMesh=batch(upperRider,'Ciclista • busto')
+ jerseyMesh.ell(P(0,-.655,.148),.227,.133,.16,pad)
+ jerseyMesh.ell(P(0,-.527,.149),.208,.165,.154,leather)
+ jerseyMesh.ell(P(0,-.367,.16),.226,.233,.145,jersey)
+ jerseyMesh.ell(P(0,-.26,.152),.248,.092,.13,jersey)
+ jerseyMesh.tube([P(0,-.25,.018),P(0,-.353,.012),P(0,-.461,.028)],.007,black)
  for(let k of [-1,1]){
-  skeleton.ell(P(k*.136,-.655,.117),.119,.126,.136,pad)
-  skeleton.ell(P(k*.222,-.248,.162),.113,.113,.11,jersey)
-  skeleton.ell(P(k*.142,-.547,.035),.052,.049,.043,pad)
-  skeleton.rod(P(k*.102,-.54,-.003),P(k*.167,-.54,-.003),.011,alloy)
+  jerseyMesh.ell(P(k*.136,-.655,.117),.119,.126,.136,pad)
+  jerseyMesh.ell(P(k*.222,-.248,.162),.113,.113,.11,jersey)
+  jerseyMesh.ell(P(k*.142,-.547,.035),.052,.049,.043,pad)
+  jerseyMesh.rod(P(k*.102,-.54,-.003),P(k*.167,-.54,-.003),.011,alloy)
  }
- skeleton.finish()
+ jerseyMesh.finish()
  const mid=P(),targetVR=P(),along=P(),limbY=P(0,1,0)
  function link(name,r,R,skin,detail=false){
   const seg=group(lower),b=batch(seg,name)
@@ -5347,15 +5482,15 @@ const gearVR=(()=>{
    sole.set(k*.156,pivot.y+dy+.052,pivot.z+dz)
    knee.set(k*.158,-.823+.09*Math.cos(f),-.2+dz*.46)
    crank.set(k*.073,pivot.y,pivot.z);pin.set(k*.073,sole.y-.052,sole.z)
-   pedal(crank,pin);thigh(hip,knee);calf(knee,mid.copy(sole).add(targetVR.set(0,.045,.061)))
-   elbow.set(k*.146,-.241,.433).applyQuaternion(hand[j].quaternion).add(hand[j].position)
-   arm(elbow,shoulder)
+   pedal(crank,pin);thigh(frameLocal(hip.set(k*.136,-.664,.117)),knee);calf(knee,mid.copy(sole).add(targetVR.set(0,.045,.061)))
+   elbow.set(k*.146,-.241,.433).applyQuaternion(hand[j].quaternion).add(hand[j].position);frameLocal(elbow)
+   arm(elbow,frameLocal(shoulder.set(k*.239,-.238,.155)))
   })
  }
  function lowerPose(){
-  lower.visible=cockpit.visible&&!s.glider
+  lower.visible=cockpit.visible&&!s.glider;upperRider.visible=lower.visible
   if(!lower.visible)return
-  mid.copy(cockpit.position);mid.y-=.162;mid.z+=.048
+  frameLocal(mid.copy(cockpit.position));mid.y-=.162;mid.z+=.048
   shaft(pivot,mid);crossbar(targetVR.set(0,-.873,.105),mid)
   for(const limb of limbs)limb(s.crank||0)
  }
@@ -5509,9 +5644,48 @@ const gearVR=(()=>{
   }
   texture.needsUpdate=true
  }
+ // The XR camera remains a child of the yaw-only rig. Rotate the bike about
+ // its bottom bracket, then solve the arm and frame anchors in local space.
+ let tilt=0,lastEdge=null
+ const pitchOrigin=P(),invFrame=new T.Quaternion(),seatDrop=P()
+ function wheelGrade(dt){
+  let angle=Math.asin(cl(s.slope||0,-.94,.94))
+  if(summitVR.active)angle=Math.atan(s.slope||0)
+  else if(s.air||s.glider||s.roam){
+   const rise=s.glider?.vy??s.roam?.vy??(s.air?s.air.vy-s.air.g*s.air.t:0)
+   if(!s.roam?.grounded)angle=Math.atan2(rise||0,Math.max(7,s.v))+(s.air&&!s.roam?angle:0)
+  }else if(!s.fall){
+   const e=s.e,heading=s.directRide?s.wheelSteer||0:0
+   function tyre(u){
+    const d=cl(s.d+u*Math.cos(heading),0,e.length)
+    let x=s.x+u*Math.sin(heading)
+    if(s.lane&&!s.directRide)x+=net.park.band(s.lane,d)-net.park.band(s.lane,s.d)
+    const p=net.sideAt(e,d,x)
+    p.y+=s.lane?net.park.relief(s.lane,d):net.park.ramp(e,d)+(e.cento?centoSurface(e,d,x):0)
+    return p
+   }
+   const a=tyre(-.58),b=tyre(.58)
+   angle=Math.atan2(b.y-a.y,Math.max(.15,Math.hypot(b.x-a.x,b.z-a.z)))
+  }
+  const limit=xr.isPresenting?.39:.54
+  let target=cl(angle,-limit,limit)
+  if(!Number.isFinite(target))target=0
+  if(s.fall)target=tilt
+  if(!lastEdge||s.time===0||lastEdge!==s.e&&s.d<.4&&s.v<.5)tilt=target
+  else tilt+=cl((target-tilt)*(-Math.expm1(-dt*11)),-1.7*dt,1.7*dt)
+  lastEdge=s.e
+  lower.rotation.x=tilt
+  invFrame.copy(lower.quaternion).invert()
+  lower.position.copy(pivot).sub(seatDrop.copy(pivot).applyQuaternion(lower.quaternion))
+  const bar=pitchOrigin.copy(cockpit.position).applyQuaternion(lower.quaternion).add(lower.position)
+  cockpit.position.lerp(bar,xr.isPresenting?.48:.91)
+  s.visiblePitch=tilt
+ }
+ function frameLocal(p){return p.sub(lower.position).applyQuaternion(invFrame)}
+
  function pose(dt,ride){
   const ang=ride?.angle??-s.turn*.142
-  cockpit.rotation.set(0,ang,0,'YXZ')
+  wheelGrade(dt);cockpit.rotation.set(tilt,ang,0,'XYZ')
   const span=ride?.scale??1
   bars.scale.x=span
   suspension.position.y=Math.min(.09,(s.fork||0)*.62)
@@ -6084,11 +6258,11 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
  skin(career.color)
  let rear=false,external=false,chase=0,rideStart=0,startMeter=0,priorPass=0,practice=false,recordChanged=false
  function raceStart(e,d=0){
-  albumVR?.reset();summitVR.reset(e,d);keyReturnUntil=0
+  albumVR?.reset();summitVR.reset(e,d);keyReturnUntil=0;s.guideStage=null
   selectCareer(cupDb.selected);skin(career.color)
   repeatWings=false;rear=false;raceDay.reset(e,d,career.rival,career.scores[career.rival]);control.secret=false;rideStart=e.id;startMeter=d;stat.start=d?e.id+"-"+round(d):e.id;priorPass=0;recordChanged=false;practice=false
   s.free=!e.depth;control.detach=false;control.nos=false;s.tune=cupPlayer().gear?.motor??2;kit50(s,cupPlayer())
-  control.trick='';control.jump=false;control.select=null;stat.justFinished=null;cupReset()
+  control.trick='';control.jump=false;control.select=null;stat.justFinished=null;cupReset();s.guideStage=cupNow?.g
   until=0;chase=external?1:0
  }
  const extra=group(scene)
@@ -8923,7 +9097,7 @@ function cupTick(dt){
    cupLast={...rec,best,valid,at:s.time}
    cabin50?.pay(rec,cupNow.g,valid,id)
   }
-  cupNow=cups.begin(s,stat)
+  cupNow=cups.begin(s,stat);s.guideStage=cupNow.g
   refillNos(s,id)
  }
  if(cupNow.g){
@@ -11311,7 +11485,7 @@ const summitVR=(()=>{
  const alpine=group(scene),hut=group(alpine),landmarks=[],features=[],deep=[],shards=[]
  const height=d=>31-.038*Math.max(0,d-4)-26.06*vrSmooth((d-53)/(length-53))
  const route=(d,x=0,h=0)=>start.clone().addScaledVector(axis,d-length).addScaledVector(side,x).setY(start.y+height(d)+h)
- const width=d=>d<54?.55:.55+1.31*vrSmooth((d-54)/20)
+ const width=d=>d<4?.55:.55+3.45*vrSmooth((d-4)/18)+2.4*vrSmooth((d-102)/30)
  const activeMaterial=new T.MeshStandardMaterial({vertexColors:true,metalness:.26,roughness:.48,side:T.DoubleSide})
  const glint=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
  const vitreous=new T.MeshPhongMaterial({color:0x79dce8,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,shininess:54,specular:0x90d6f1})
@@ -11914,25 +12088,28 @@ const summitVR=(()=>{
   s.yaw=yaw-direction;s.slope=(height(metres+.1)-height(metres-.1))*5
   s.x=offset;s.vx=0;s.distance=metres
  }
- function reset(){taxi.wipe();active=false;metres=clock=door=offset=elapsed=pebble=0;lastRock=-1;rockEdge=null}
+ let cabinAngle=0,waitDeck=0
+ function reset(){cabinAngle=waitDeck=0;taxi.wipe();active=false;metres=clock=door=offset=elapsed=pebble=0;lastRock=-1;rockEdge=null}
  function begin(){reset();active=true;poseBike()}
- function center(){taxi.abort();offset=0;s.v=0;poseBike()}
+ function center(){taxi.abort();cabinAngle=waitDeck=0;offset=0;s.v=0;poseBike()}
  function step(dt,i){
   clock+=dt;door=vrSmooth(clock/2.5)
   i.jump=i.nos=i.suit=i.detach=i.secret=false;i.trick=''
   if(door<.98){s.v=0;return}
   const pedals=i.throttle==null?{throttle:i.gas||i.fast?1:0,pressure:i.brake?1:0}:i
   if(taxi.advance(dt,i,pedals))return
+  if(waitDeck>0){waitDeck=Math.max(0,waitDeck-dt);s.v=0;if(!waitDeck){s.fall=0;center()}return}
   const cap=5.8+9.4*vrSmooth((metres-50)/49)-6.7*vrSmooth((metres-99)/35)
   s.v=min(cap,pedalSpeedVR(s,pedals,s.v,dt,s.slope,false))
   const beforeX=offset,turnIn=i.x*.376
-  let avance=s.v*dt/Math.sqrt(1+s.slope*s.slope+turnIn*turnIn)
+  if(s.directRide)cabinAngle+=cl(i.x,-1,1)*Math.min(1.38,s.v*.35)*dt
+  let avance=s.v*dt/Math.sqrt(1+s.slope*s.slope+(s.directRide?0:turnIn*turnIn));if(s.directRide)avance*=Math.max(0,Math.cos(cabinAngle))
   metres=min(length,metres+avance)
   // Steering only changes the line over distance travelled.
   let edge=width(metres)-.125
-  offset=cl(offset+i.x*.376*avance,-edge,edge)
+  if(s.directRide){offset+=Math.sin(cabinAngle)*s.v*dt;if(Math.abs(offset)>edge||Math.abs(cabinAngle)>1.49){waitDeck=.32;s.fall=.01;s.v=0;return}}else offset=cl(offset+i.x*.376*avance,-edge,edge)
   s.turn=i.x;s.crank+=avance*1.41;s.cadence=s.v*1.41
-  poseBike(Math.atan2(offset-beforeX,Math.max(avance,.00001)))
+  poseBike(s.directRide?cabinAngle:Math.atan2(offset-beforeX,Math.max(avance,.00001)))
   if(metres>=length){
    active=false;s.d=0;s.distance=0;s.turn=0;s.offGrace=.63;s.v=Math.min(8.5,s.v)
    s.ground.copy(net.sideAt(edges[0],0,s.x))
@@ -12421,7 +12598,7 @@ const rideVR=(()=>{
  function returnToTrack(){
   albumVR?.cancel()
   if(cupNow&&!summitVR.active)cupNow.valid=false
-  if(summitVR.active)summitVR.center();else sim.recover(true,cupNow?.g)
+  if(summitVR.active){summitVR.center();s.fall=0}else sim.recover(true,cupNow?.g)
   s.v=s.boostTime=s.laneBoost=s.slipTime=s.push=0
   control.jump=control.nos=control.suit=control.detach=control.secret=false
   control.trick='';control.select=null
@@ -17548,7 +17725,7 @@ function openClub(){
  }
  const oldGuard=()=>cupDb.selected===activePilot
  function startEdge(g,prologue=false){
-  raceStart(g.e,g.start);kit50(s,pilot());s.remoteRace=!!race
+  raceStart(g.e,g.start);kit50(s,pilot());s.remoteRace=!!race;s.directRide=!!activeRun?.manual
   if(!race){for(let b of bots)if(b.model.rider.userData.remoteTag)b.model.rider.userData.remoteTag.visible=false}
   if(!race&&personal(g.num))villageAPI('map',{track:g.num}).then(applyMap).catch(()=>{})
   if(g.i===8)s.adventure=true
@@ -17558,7 +17735,7 @@ function openClub(){
  }
  function initRun(t,save){
   activePilot=cupDb.selected
-  activeRun=save?{...save}:{id:t.id,index:0,points:0,ms:0,coins:0,valid:true,stars:0}
+  activeRun=save?{...save,manual:!!save.manual}:{manual:race?!!race.manual:!!cash().directRide,id:t.id,index:0,points:0,ms:0,coins:0,valid:true,stars:0}
   picked=t;finished=lastScore=null;sceneReady=true;transition=null
   if(!race&&t.ids.length>1){cash().saved={...activeRun};cupStore()}
  }
@@ -17702,6 +17879,16 @@ function openClub(){
   let title='Il rifugio',subtitle='Scegli una miniatura sul tavolo o una gara dal menu.',note=notes,items=[],nav=[],plot=null,atlas=null,insideView=null
   const add=(text,sub,fn,win=false,sel=false)=>items.push({text,sub,fn,win,sel})
   const back=()=>show('home')
+  const steering=manual=>manual?'Guida libera':'Guida assistita'
+  function driveChoice(){
+   for(const free of [false,true]){
+    const selected=!!w.directRide===free
+    add((selected?'✓  ':'')+steering(free),free?'Sterzi tu · rientro automatico':'Segui le curve della pista',()=>{
+     if(sending)return
+     w.directRide=free;cupStore();feedback(free?'Se tieni dritto il manubrio, prosegui dritto anche in curva.':'La bici segue la direzione della strada. Puoi scegliere la tua linea.')
+    },false,selected)
+   }
+  }
   const rescue=()=>{
    if(valid&&needsHelp())add('Rientra in pista','Tappa in allenamento',()=>{rideVR.returnToTrack();resume()},true)
   }
@@ -17727,7 +17914,7 @@ function openClub(){
    add('Conferma','',()=>old.fn(),true);add('Annulla','',()=>{confirm=null;refresh()})
   }else if(race){
    const code=race.code,N=race.roster.length,my=race.roster.find(a=>a[0]===race.me),started=race.start
-   title='Stanza '+code;subtitle=routeName(race.route)+' · '+N+'/100'
+   title='Stanza '+code;subtitle=steering(race.manual)+' · '+routeName(race.route)+' · '+N+'/100'
    note=onlineMsg||('Tu sei '+race.me+' · '+(race.host?'Organizzatore':'Pilota'))
    const leave=()=>add('Esci dalla stanza','Rifugio',leaveRace)
    if(visitPage()&&racePhase==='lobby'){
@@ -17741,7 +17928,7 @@ function openClub(){
     add('Indietro','Stanza '+code,()=>show('lobby'))
    }else if(racePhase==='count'){
     title='Via tra '+Math.max(blink,0)+' s'
-    subtitle=stageTitle(race.track)
+    subtitle=steering(race.manual)+' · '+stageTitle(race.track)
     note=xr.isPresenting?'Alla partenza, afferra il manubrio e premi A.':'Preparati. Tieni premuto W per accelerare.'
     leave()
    }else if(racePhase==='lobby'){
@@ -17770,12 +17957,12 @@ function openClub(){
   }else if(view==='home'){
    title='Il rifugio';subtitle='Scegli una modalità o un mondo sul tavolo.'
    if(valid){
-    title='Pausa';subtitle=stageTitle(nextNum())
+    title='Pausa';subtitle=stageTitle(nextNum())+' · '+steering(activeRun.manual)
     add(s.time?'Riprendi':startLabel,activeRun.points+' pt · +'+activeRun.coins+' monete',resume,!needsHelp());rescue()
     add('Ricomincia tappa',stageNum()||'01',()=>{startEdge(indexByNum(nextNum()),!!summitVR.active);resume()})
    }else if(save){
     let t=plan(save.id)
-    add('Continua',t.name+' · '+(save.index+1)+'/'+t.ids.length,()=>prepare(t,save,true),true)
+    add('Continua',t.name+' · '+(save.manual?'Libera':'Assistita')+' · '+(save.index+1)+'/'+t.ids.length,()=>prepare(t,save,true),true)
    }
    add('Gioca','Solo',()=>show('playMode'),!valid&&!save)
    add('Multiplayer','Fino a 100',()=>show('online'))
@@ -17794,7 +17981,7 @@ function openClub(){
    add('Grande avventura','50 tappe',()=>select(TOUR50[0]),true)
    add('Campionati a tema','10 mondi',()=>show('theme'))
    add('Difficoltà','4 livelli',()=>show('level'))
-   add('Gara libera','Scegli tappa',()=>show('solo'))
+   add('Tappa singola','Scegli tappa',()=>show('solo'))
    add('Indietro','Rifugio',back)
   }else if(view==='online'){
    title='Multiplayer';subtitle='Gare a tempo con partenza comune. Fino a 100 piloti per stanza.'
@@ -17811,7 +17998,7 @@ function openClub(){
    add('Indietro','',()=>show('online'))
   }else if(view==='rooms'){
    title='Stanze aperte';subtitle=rooms.length?'Scegli la gara a cui unirti.':'Nessuna gara in attesa. Creane una per i tuoi amici.'
-   if(rooms.length)paginate(rooms,5,x=>add('#'+x.code+' · '+x.total+'/100',routeName(x.route||[x.track]),()=>{feedback('Entro…');live('join',{code:x.code})}))
+   if(rooms.length)paginate(rooms,5,x=>add('#'+x.code+' · '+x.total+'/100',(x.manual?'Libera · ':'Assistita · ')+routeName(x.route||[x.track]),()=>{feedback('Entro…');live('join',{code:x.code})}))
    add('Aggiorna','Cerca ancora',()=>live('list'))
    add('Crea partita','Nuova stanza',()=>{browserMode='host';routeDraft=[];show('formats')})
    add('Indietro','Multiplayer',()=>show('online'))
@@ -17845,7 +18032,8 @@ function openClub(){
    showStops(routeDraft,'hosting')
   }else if(view==='hosting'){
    title='Crea partita';subtitle=routeName(routeDraft)
-   add('Apri la stanza','Pubblica · 100 posti',()=>{if(!sending){feedback('Preparo il percorso…');live('create',{track:routeDraft[0],route:routeDraft.slice()})}},true)
+   driveChoice()
+   add('Apri la stanza','Pubblica · 100 posti',()=>{if(!sending){feedback('Preparo il percorso…');live('create',{track:routeDraft[0],route:routeDraft.slice(),manual:!!w.directRide})}},true)
    if(routeDraft.length>1)add('Itinerario','Vedi le tappe',()=>show('itinerary'))
    if(originView==='compose')add('Modifica giro','Scegli le tappe',()=>show('compose',originPage))
    add('Cambia gara','Tipo di gara',()=>show('formats'))
@@ -17940,7 +18128,8 @@ function openClub(){
    title=t.name;subtitle=t.caption
    if(t.ids.length>1)subtitle+=' · '+t.ids.length+' tappe'
    if(r&&!note)note='Record · '+r.points+' punti · '+cupSeconds(r.ms)
-   if(save?.id===t.id&&save.index)add('Continua','Tappa '+(save.index+1),()=>prepare(t,save,true),true)
+   if(save?.id===t.id&&save.index)add('Continua',steering(save.manual)+' · '+(save.index+1),()=>prepare(t,save,true),true)
+   driveChoice()
    add(startLabel,t.ids.length===1?rank(t.ids[0]):'Dall’inizio',()=>prepare(t,null,true),true)
    if(t.ids.length>1)add('Itinerario','Vedi le tappe',()=>show('route'))
    add('Record',r?'Personale e mondiale':'Classifica',()=>showScores(t))
@@ -17956,7 +18145,7 @@ function openClub(){
    add('Rifugio','Torna al menu',back)
   }else if(view==='solo'||view==='route'){
    const list=view==='solo'?ordered:picked.ids.map(indexByNum),route=view==='route',owner=picked
-   title=route?picked.name:'Gara libera';subtitle='Scegli una tappa da correre singolarmente.'
+   title=route?picked.name:'Tappa singola';subtitle='Scegli una tappa da correre singolarmente.'
    paginate(list,6,g=>add(String(g.num).padStart(2,'0')+'  '+g.name.split(' · ').pop(),rank(g.num),()=>select(solo(g.num))))
    add(route?'Campionato':'Rifugio','Indietro',route?()=>select(owner):back)
   }else if(view==='shop'){
@@ -18411,7 +18600,7 @@ function openClub(){
    if(action==='ready'||action==='create')await need50(action==='create'?params.track:race.track)
    let sent=Date.now()
    if(serial!==requestSerial)return
-   const a=await villageAPI(action,{protocol:2,...params,...prev?{code:prev.code}:{}})
+   const a=await villageAPI(action,{protocol:2,handling:1,...params,...prev?{code:prev.code}:{}})
    if(serial!==requestSerial){if(a?.code&&!prev)villageAPI('leave',{code:a.code}).catch(()=>{});return}
    sending=false
    if(action==='list'){rooms=a.list;return show('rooms')}
@@ -18462,7 +18651,7 @@ function openClub(){
    const progress=cl(Math.round(1000*(cupNow?.far||0)/(cupNow?.g?.meters||1)),0,999)
    const kind=end||s.fall?5:s.roam?s.roam.grounded?2:3:s.glider?4:s.air?1:0
    const yaw=s.roam?.yaw??s.yaw,v=playing?s.v:0
-   const forward=playing?(s.glider?.speed??v*cos(s.air?0:s.wheelSteer||0)):0
+   const forward=playing?(s.glider?.speed??(s.directRide?cl(s.roadSpeed||0,0,31):v*cos(s.air?0:s.wheelSteer||0))):0
    const climb=s.roam?.vy??s.glider?.vy??(s.air?s.air.vy-s.air.g*s.air.t:0)
    q.state=[s.ground.x,s.ground.y+(s.h||0),s.ground.z,Math.atan2(sin(yaw),cos(yaw)),v,
     +(s.wheels==='ice'),+(s.kit==='moto'),end?1000:progress,
@@ -18567,7 +18756,9 @@ function openClub(){
    }
    front.y+=cl(vy/Math.max(6,vd),-.9,.9)
   }
-  return {p,dir:front.sub(back)}
+  const dir=front.sub(back)
+  if(race?.manual){const len=Math.hypot(dir.x,dir.z);dir.x=-sin(r.yaw)*len;dir.z=-cos(r.yaw)*len}
+  return {p,dir}
  }
  function onlineDistance(){
   const place=race.rank+'º/'+race.roster.length
@@ -18672,7 +18863,6 @@ function openClub(){
   for(let h of homeNodes)h.visible=h.userData.d>s.d-26&&h.userData.d<s.d+129
  }
 
-
  function homes(){communityHomes()}
  function active(){return !playing&&!drone&&!lensMode&&!(xr.isPresenting&&armed)}
  function draw(t,xf){
@@ -18690,6 +18880,7 @@ function openClub(){
   return true
  }
  function rideNotice(){
+  if(s.directRide&&s.fall)return 'RIENTRO…'
   if(playing&&needsHelp())return xr.isPresenting?'X  ·  RIENTRA':touch?'RIENTRA':'R  ·  RIENTRA'
   if(playing&&s.resp>.08)return 'IN PISTA'
   if(s.remoteRace&&race)return onlineMsg?'Connessione…':onlineDistance()
@@ -18701,7 +18892,6 @@ function openClub(){
   get plot(){return houseGroup},get picked(){return picked},get page(){return view},get waiting(){return armed},
   armOff(){armed=false},get needsTransition(){return !!transition}}
 }
-
 
  cabin50=openClub();
  function frame(t,xrFrame){
