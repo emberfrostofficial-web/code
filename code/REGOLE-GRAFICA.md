@@ -11,6 +11,14 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 7. **Ottimizza per Quest.** Riusa istanze e materiali, compatta i canali, usa atlanti o texture array con mipmap, LOD e visibilità per settori. Tieni i dettagli fini vicino al giocatore. Limita la memoria residente, il numero di campionamenti e le luci dinamiche. Preserva silhouette, orizzonte stabile e leggibilità del percorso.
 8. **Rivedi da vicino e in movimento.** Prima di intervenire, esamina le immagini disponibili e i punti critici da fermo, in curva e durante i salti. Salvo diverse indicazioni dell’utente, dopo le modifiche percorri entrambe le varianti, osserva i materiali a velocità ridotta e al limite di gioco, verifica sfarfallio, cambi di LOD, collisioni, luce e comfort in stereo. Distingui sempre simulazione e prova su visore. Se la prova viene omessa, dichiaralo.
 
+## L'arena multiplayer
+
+Per una sessione libera apri **Multiplayer**, poi **Free Ride**. Crea un'arena pubblica o scegli **Solo con codice** per tenerla fuori dall'elenco. Chi conosce il codice a sei cifre può entrare. Per raggiungere un amico usa **Entra con codice** o cerca la sua stanza in **Trova partita**. Il paesaggio cambia con la creazione della stanza. Rientrando con lo stesso codice ritrovi il terreno di quel gruppo.
+
+Su Quest stringi i due Grip e premi A. Premi A in marcia per saltare, B per salutare, X per tornare alla griglia e Y per tornare nella stanza. Vicino all'officina B ti fa provare la moto. Premilo ancora per restituirla. Sul monitor usa WASD, Spazio, B, R e P. Apri **Come si gioca** per vedere il miglior tempo del giro fra gli anelli. Le pedane circolari lanciano la bici in aria.
+
+Nelle stanze di gara ogni partecipante porta 1.000 monete virtuali al montepremi, senza prelievo dal portafoglio. Premi **Sono pronto** nel menu della stanza. Puoi poi tornare in arena. Quando tutti sono pronti, l'organizzatore può avviare la gara con almeno due piloti. Il server fissa il premio alla partenza. I primi tre ricevono il 50%, il 30% e il 20%. In due il premio si divide al 60% e 40%. In Free Ride si gioca senza gara né accrediti.
+
 ## Il rifugio e la carriera
 
 All'ingresso in VR compare il panorama del rifugio. Quando una tappa richiede altri dati, la barra mostra la percentuale scaricata. Se la connessione si interrompe, scegli **Riprova** nel rifugio. Controlla entrambe le viste del visore anche durante la preparazione e il passaggio alla pista.
