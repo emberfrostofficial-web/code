@@ -13,6 +13,8 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 
 ## Il rifugio e la carriera
 
+All'ingresso in VR compare il panorama del rifugio. Quando una tappa richiede altri dati, la barra mostra la percentuale scaricata. Se la connessione si interrompe, scegli **Riprova** nel rifugio. Controlla entrambe le viste del visore anche durante la preparazione e il passaggio alla pista.
+
 Accelera con il grilletto destro o W e frena con il sinistro o S. Quando lasci i comandi conservi la velocità raggiunta. Se freni tenendo premuto il gas, rilascialo e premilo di nuovo per accelerare. Il freno interrompe anche il NOS. Urti e ostacoli possono rallentare il mezzo.
 
 In Officina scegli Bici per passare dalla bici da gara a 70 km/h al Cambio Pro da 85 e al Carbonio da 100. In Moto parti da 82 km/h e sblocchi in ordine 110, 135 e 160 km/h. Le modifiche a freni e assetto valgono su tutti i mezzi. Se il limite comfort è acceso, anche il mezzo potenziato si ferma a 55 km/h.
