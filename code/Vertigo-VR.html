@@ -233,6 +233,13 @@ body #hud #intro{position:absolute;left:clamp(15px,5vw,110px);right:auto;top:50%
 #vrDeck #secretVisit{color:#082530;background:#81f1dc;padding:10px 14px;border:0;border-radius:9px;font:700 14px system-ui}
 @media(max-width:425px){#vrDeck #secretGrid{grid-template-columns:repeat(5,1fr)}}
 #parkBar{position:fixed;top:max(15px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;max-width:96vw;color:#f4fffe;font:700 clamp(14px,1.3vw,19px) system-ui;border:1px solid #6affde99;border-radius:22px;background:#082333ed;padding:10px 24px;white-space:normal;line-height:1.2;cursor:pointer}#parkBar[hidden]{display:none}
+#gridActions{position:fixed;left:50%;transform:translateX(-50%);top:max(76px,calc(70px + env(safe-area-inset-top)));z-index:91;display:flex;align-items:center;gap:8px;max-width:96vw;font:700 16px system-ui}
+#gridActions[hidden],#gridActions [hidden]{display:none}
+#gridActions button{height:auto;min-width:44px;min-height:44px;white-space:nowrap;padding:10px 15px;border:1px solid #78f3dc80;background:#082333f5;border-radius:16px;font:inherit;color:#fff;cursor:pointer;box-shadow:0 4px 16px #04122128}
+#gridActions #gridLaunch{color:#032f36;background:#76f6d5;border-color:#bcffec;overflow:hidden;text-overflow:ellipsis}
+#gridActions #gridLaunch:disabled{background:#152e43ef;color:white;cursor:default}
+#gridActions button:hover:not(:disabled){box-shadow:0 0 0 2px white}
+@media(max-width:700px){#gridActions{width:96%;justify-content:center;flex-wrap:wrap;gap:5px;top:104px;font-size:14px}#gridActions button{padding:9px}#gridActions #gridLaunch{max-width:64vw}#parkBar{width:94vw}}
 
 <style>
 #load{inset:0!important;transform:none!important;display:grid;place-content:center;background:radial-gradient(ellipse at 60% 100%,#265676,#101e32 65%,#0b172b);font:500 16px system-ui;color:#b1d0dd;text-align:center}
@@ -12623,6 +12630,7 @@ const summitVR=(()=>{
  addEventListener('keydown',evt=>{
   if($('pit').open||$('cup').open||$('guide').open||$('atlas').open||$('sheet').open||evt.ctrlKey||evt.altKey||evt.metaKey)return
   if(!playing&&evt.target.closest?.('button,input,select,summary')&&['Space','Enter'].includes(evt.code))return
+  if(cabin50?.cruising&&['Enter','NumpadEnter','Backspace'].includes(evt.code))evt.preventDefault()
   if(evt.target.tagName==='SELECT'&&drone&&evt.code.startsWith('Arrow'))return
   if(['Space','Home','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(evt.code))evt.preventDefault()
   if(!evt.repeat||lensMode&&evt.code.startsWith('Arrow'))press(evt.code)
@@ -12851,6 +12859,11 @@ const rideVR=(()=>{
   if(loss){summitVR.taxi.forgetWave();if(playing)halt();lock=true;return}
   const ba=press(rp,4),bb=press(rp,5),bx=press(lp,4),by=press(lp,5),bl=press(lp,3),br=press(rp,3)
   if(!ba&&!by&&!bb&&!br&&!bx)lock=false
+  if(cabin50?.cruising&&!by&&!bx&&!ba&&!bb){
+   cabin50.gridAxis(rp.axes[2]||0)
+   if(!lock&&br&&!R)cabin50.gridGo()
+   else if(!lock&&bl&&!L)cabin50.gridBack()
+  }
   if(by&&!Y&&cabin50?.cruising&&!playing){cabin50.stopped();return}
   if(by&&!Y&&!playing&&cabin50.waiting){cabin50.stopped();return}
   if(playing&&by&&!Y){halt();return}
@@ -12907,9 +12920,9 @@ const rideVR=(()=>{
    returnToTrack()
   }else if(playing&&!lock&&!bx&&returnTime<=0){
    if(ba&&!A)control.jump=true
-   if(br&&!R){if(bb)control.suit=true;else control.nos=true}
+   if(!cabin50?.cruising&&br&&!R){if(bb)control.suit=true;else control.nos=true}
    if(bb&&!B&&!br)control.trick=Math.abs(rp.axes[2])>.65?'360°':y<-.6?'Superman':y>.6?'No Hands':'Backflip'
-   if(bl&&!L){if(bb)control.trick='Tailwhip';else if(lp.axes[3]>.65&&!s.roam)control.detach=true;else control.secret=true}
+   if(!cabin50?.cruising&&bl&&!L){if(bb)control.trick='Tailwhip';else if(lp.axes[3]>.65&&!s.roam)control.detach=true;else control.secret=true}
   }
   A=ba;B=bb;X=bx;Y=by;L=bl;R=br
   if(playing){
@@ -17873,21 +17886,29 @@ function buildPlaza(seed){
   put(shadow,me.x,height(me.x,me.z)+.094,me.z,me.yaw,[.38,1,1.15])
   for(const b of modes){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
  }
+ const ticket=panel(2.55,.61,0,0,0,world,1024)
  const screen=panel(2.18,.53,0,0,0,world,768)
  let oldCount=0,shower=-2
  function render(t,q,peers,status,info){
   sky.position.copy(rig.position)
-  const {count,pot,free,blink,ready,code,online}=status
-  instruction.set(xr.isPresenting?'A salta   ·   B saluta':'W A S D   ·   Spazio per saltare',(xr.isPresenting?'Y':'P')+(free?'   /   Menu e visite':'   /   Stanza e pronto'))
+  const {count,pot,free,blink,ready,code,grid}=status
+  instruction.set(blink?'Preparati':xr.isPresenting?grid.tip:'Invio  ·  Gara',xr.isPresenting?'Premi lo stick destro   /   Y menu':'Q E cambia tappa  /  P menu')
+  ticket.n.visible=!!grid.note&&!blink
+  instruction.n.visible=!ticket.n.visible
+  if(ticket.n.visible){
+   ticket.n.position.set(1.39,1.19,-3.95).applyQuaternion(rig.quaternion).add(rig.position)
+   ticket.n.rotation.copy(rig.rotation);ticket.n.rotateY(-.33);ticket.n.rotateX(.25)
+   ticket.set(grid.title,grid.sub,'#83ffce')
+  }
   lights.count=0
   for(let j=0;j<16;j++){
    let a=j*PI/8+t*.44
    put(lights,10.7*sin(a),27+3*sin(a*3+t),10.7*cos(a),a,blink?1.26:.45)
   }
   lights.instanceMatrix.needsUpdate=true
-  const prize=free?'FREE RIDE':pot.toLocaleString('it-IT')+'  MONETE'
+  const prize=free?'FREE RIDE':count===1?'ALLENAMENTO':pot.toLocaleString('it-IT')+'  MONETE'
   banner.set(blink?'VIA TRA '+blink+' s':prize,count+' / 100  ·  '+(free?'ARENA '+code:ready+' PRONTI')+'   /   '+names[mode],blink?'#ff8b49':'#ffdc76')
-  gateSign.set(blink?'AI POSTI   '+blink:free?'FREE RIDE':'GRIGLIA DI PARTENZA',free?'Gira quanto vuoi':'Stanza   '+code)
+  gateSign.set(blink?'AI POSTI   '+blink:free?'FREE RIDE':'GRIGLIA DI PARTENZA',free?'Stanza   '+code:grid.title)
   gateFX.visible=blink>0;gateFX.material.opacity=.32+.27*sin(t*9)
   banner.n.rotation.y=Math.atan2(q.x,q.z)
   const dist=Math.hypot(q.x,q.z),density=cl(1-(dist-18)/66,.28,1)
@@ -18475,7 +18496,7 @@ function openClub(){
   if(!race&&personal(g.num))villageAPI('map',{track:g.num}).then(applyMap).catch(()=>{})
   if(g.i===8)s.adventure=true
   if(prologue)summitVR.begin()
-  control.fast=false;practice=false;snap=dirty=true;vrSelect.value=prologue?'':String(g.i)
+  control.fast=false;practice=!!race?.practice;snap=dirty=true;vrSelect.value=prologue?'':String(g.i)
   if(g.e.cento)centoWorld?.sync(g.num,g.start,0)
  }
  function initRun(t,save){
@@ -18699,7 +18720,7 @@ function openClub(){
    }else if(view==='parkHelp'&&park&&racePhase==='lobby'){
     title='Arena   /   '+zoneName(race)
     subtitle=xr.isPresenting?'A salta · B saluta · X rientra · Y stanza':'W accelera · S frena · A e D sterzano · P stanza'
-    note=race.free?'Gira senza limiti di partenza. Nessuna spesa o vincita.':'1.000 monete a pilota. Podio 50 / 30 / 20%. In due 60 / 40%.'
+    note=race.free?'L’organizzatore può scegliere una tappa in sella. In VR premi lo stick destro, sullo schermo usa Invio.':'1.000 monete a pilota. Podio 50 / 30 / 20%. In due 60 / 40%.'
     const lap=park.q.best
     const laps=[...park.peers.values(),{name:'Tu',best:lap}].filter(p=>p.best).sort((a,b)=>a.best-b.best)
     add('Giro lampo',lap?(lap/1000).toFixed(2)+' s':'12 anelli, segui l’oro',openPark,true)
@@ -18725,13 +18746,15 @@ function openClub(){
     const ready=race.roster.filter(a=>a[1]).length
     if(park){
      title=(race.free?'Free Ride':'Stanza')+'  '+code
-     subtitle=zoneName(race)+' · '+N+'/100 · '+(race.free?'Senza partenza':race.pot.toLocaleString('it-IT')+' monete')
+     subtitle=zoneName(race)+' · '+N+'/100 · '+(race.free?'Free Ride':N===1?'Allenamento':race.pot.toLocaleString('it-IT')+' monete')
      add('Torna in arena','Gira con gli altri',openPark,true)
      add('Come si gioca','Salti, moto e premi',()=>show('parkHelp'))
      if(!race.free)note=onlineMsg||('T'+race.track+' · '+routeName(race.route)+' · '+steering(race.manual))
     }
-    if(!race.free)add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!queueCmd){onlineMsg='Preparo il percorso…';refresh();live('ready',{ready:!my?.[1]})}},!my?.[1],!!my?.[1])
-    if(!race.free&&race.host)add('Avvia la gara','Minimo 2 pronti',()=>live('start'),ready===N&&N>=2)
+    if(!race.free)add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!queueCmd)gridSend('ready',{ready:!my?.[1]})},!my?.[1],!!my?.[1])
+    if(!race.free&&race.host)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':'Tutti pronti',()=>ready===N?gridSend('start',{practice:N===1}):feedback('Date il pronto prima di partire.'),ready===N)
+    if(race.proposal&&race.host)add('Ritira gara','Torna al Free Ride',()=>gridSend('withdraw',{}))
+    if(race.free&&race.host)add('Scegli gara','Resta in arena',()=>{openPark();if(!park.q.choose)gridGo()})
     const inboxCount=received().length,guestCount=myGuests().filter(x=>x.guestView).length
     add('Visite',inboxCount?inboxCount+' inviti ricevuti':guestCount?guestCount+' in casa':'Invita a casa',()=>show('visitHub'),!!inboxCount)
     if(!onlineMsg&&inboxCount)note='Hai un invito da '+received()[0].peer+'. Apri Visite.'
@@ -18789,7 +18812,7 @@ function openClub(){
    add('Indietro','Rifugio',back)
    if(!note)note='Condividi lo pseudonimo, il mezzo, la posizione di gioco, i gesti del pilota e i tempi.'
   }else if(view==='freeCreate'){
-   title='Free Ride';subtitle='Nessun conto alla rovescia. Il paesaggio cambia per ogni nuova stanza.'
+   title='Free Ride';subtitle='Gira con gli amici. Puoi proporre una gara restando in sella.'
    for(const hidden of [false,true])add(hidden?'Solo con codice':'Arena pubblica',hidden?'Fuori dalla lista':'Visibile in Trova partita',()=>{if(!sending){feedback('Apro l’arena…');live('create',{track:1,free:true,hidden})}},!hidden)
    add('Indietro','Multiplayer',()=>show('online'))
    note='Con il codice a sei cifre puoi invitare gli amici. Chi ha il codice può entrare.'
@@ -19435,11 +19458,11 @@ function openClub(){
   show('home')
  }
  async function live(action,params={}){
-  if(sending){if(['ready','start'].includes(action))queueCmd=[action,params];return}
+  if(sending){if(['ready','start','propose','withdraw'].includes(action))queueCmd=[action,params];return}
   const serial=requestSerial,then=Date.now(),prev=race
   sending=true
   try{
-   if(action==='ready'||action==='create'){
+   if(action==='ready'&&params.ready||action==='create'){
     const n=action==='create'?params.track:race.track
     if(!ready50(n)){
      const o=arrival50.watch(n)
@@ -19449,7 +19472,7 @@ function openClub(){
    }
    let sent=Date.now()
    if(serial!==requestSerial)return
-   const a=await villageAPI(action,{protocol:2,handling:1,arena:1,...params,...prev?{code:prev.code}:{}})
+   const a=await villageAPI(action,{protocol:2,handling:1,arena:1,revision:prev?.revision,...params,...prev?{code:prev.code}:{}})
    if(serial!==requestSerial){if(a?.code&&!prev)villageAPI('leave',{code:a.code}).catch(()=>{});return}
    sending=false
    if(action==='list'){rooms=a.list;return show('rooms')}
@@ -19461,12 +19484,12 @@ function openClub(){
     villageAPI('map',{track:a.track}).then(applyMap).catch(()=>{})
    }
    if(!prev&&a.seed!=null)preparePark()
-   parkSync(a,Date.now()-sent)
+   parkSync(a,Date.now()-sent);gridReply(prev,a,action)
    if(a.start)clearInvitations()
    if(a.start&&racePhase==='lobby'){
     racePhase='count';blink=Math.ceil((a.start-a.now)/1000);liveBoard=false;show('lobby');if(!parkRide&&park)openPark()
    }
-   if(!a.start&&action==='start')onlineMsg='Servono almeno 2 piloti, tutti pronti.'
+   if(!a.start&&action==='start'){onlineMsg='Controlla i pronti e riprova.';if(parkRide)sayPark('CONTROLLA I PRONTI')}
    const own=a.roster[a.rank-1]
    if(!activeRun||(own?.[4]??0)===activeRun.index)receivePeers(a.close,Date.now()-sent)
    else runners.clear()
@@ -19477,6 +19500,7 @@ function openClub(){
   }catch(e){
    if(serial!==requestSerial)return
    sending=false;onlineMsg=netError(e)
+   if(park&&['ready','start','propose','withdraw'].includes(action)){park.q.pending='';sayPark('RIPROVA')}
    if(action!=='sync')galleryWaiting=false
    if(visitPage()&&[403,404,409].includes(e.status)&&['sync','visitView','acceptVisit'].includes(action)){galleryWaiting=false;show('visitHub',0,onlineMsg)}
    if(!prev)feedback(onlineMsg)
@@ -19760,7 +19784,7 @@ function openClub(){
  }
  function parkDetach(){
   if(!parkRide)return
-  parkRide=false;armed=false;scene.add(rig);parkBar.hidden=true
+  parkRide=false;armed=false;scene.add(rig);parkBar.hidden=true;actions.hidden=true
   Object.assign(s,park.back);park.q.v=0;park.q.loan=false;park.q.gesture=0;park.q.lap=0;park.q.target=0
   signal();snap=dirty=true;nextSync=0;view='lobby'
  }
@@ -19772,7 +19796,7 @@ function openClub(){
  }
  function disposePark(){
   stopPark()
-  park?.map.dispose();park=null;queueCmd=null;parkBar.hidden=true
+  park?.map.dispose();park=null;queueCmd=null;parkBar.hidden=true;actions.hidden=true
  }
  function sayPark(msg,duration=2100){park.q.notice=msg;park.q.until=performance.now()+duration}
  function stunt(){
@@ -19787,7 +19811,10 @@ function openClub(){
   q.wave=performance.now()+1650;ding(570);sayPark('DAMMI IL CINQUE!')
  }
  function parkKey(code){
-  if(code==='KeyP'||code==='Escape')stopPark()
+  if(code==='Enter'||code==='NumpadEnter')gridGo()
+  else if(code==='KeyQ'||code==='KeyE')changeGrid(code==='KeyQ'?-1:1)
+  else if(code==='Backspace'||code==='Escape'&&park.q.choose)gridBack()
+  else if(code==='KeyP'||code==='Escape')stopPark()
   else if(code==='KeyR')resetPark()
   else if(code==='Space')control.jump=true
   else if(['KeyB','KeyF'].includes(code))stunt()
@@ -19904,9 +19931,10 @@ function openClub(){
   const N=race.roster.length,sub=received().length?'INVITO · '+(vr?'Y':'P'):vr?'Y  ·  STANZA':'P  ·  STANZA'
   const context=Math.hypot(q.x-56,q.z-80)<15||q.loan?'B  ·  '+(q.loan?'FINE PROVA':'PROVA MOTO'):Math.hypot(q.x+53,q.z-80)<14?'B  ·  VISITE':null
   const ready=race.roster.filter(v=>v[1]).length
-  q.hint=blink?'VIA TRA '+blink:onlineMsg?'CONNESSIONE':q.until>now?q.notice:context||sub
+  const g=gridState(),grid=gridDraw(vr,g,now,blink)
+  q.hint=blink?'VIA TRA '+blink:q.pending?q.pending:onlineMsg?'CONNESSIONE':q.until>now?q.notice:context||(vr?grid.tip:sub)
   parkBar.hidden=vr
-  const msg=['#'+race.code,zoneName(race),N+'/100',race.free?'Free Ride':ready+' pronti',Math.round(q.v*3.6)+' km/h',q.hint].join('   ·   ')
+  const msg=['#'+race.code,zoneName(race),N+'/100',race.free?'Free Ride':g.label+' · '+ready+' pronti',Math.round(q.v*3.6)+' km/h',q.hint].join('   ·   ')
   if(parkBar.textContent!==msg)parkBar.textContent=msg
   s.v=q.v;s.turn=q.turn
   rig.position.set(q.x,q.y+1.48,q.z);rig.rotation.set(0,q.yaw,0,'YXZ')
@@ -19920,7 +19948,125 @@ function openClub(){
   if(!info&&blink&&blink<=5)info=['VIA TRA '+blink,stageTitle(race.track)]
   if(info&&!playing)info=[info[0],info[1]+'   /   Y per la stanza']
   audioVR.update(t,dt)
-  map.render(t*.001,q,near,{count:N,free:race.free,pot:race.pot,blink,ready,code:race.code},info)
+  map.render(t*.001,q,near,{count:N,free:race.free,pot:race.pot,blink,ready,code:race.code,grid},info)
+ }
+
+
+ // A single command shared by Touch, desktop and touch screens. The server
+ // accepts votes only for the course the rider saw when pressing the button.
+ const actions=document.createElement('div')
+ actions.id='gridActions';actions.hidden=true;document.body.append(actions)
+ function addAction(id,title,fn){
+  const b=document.createElement('button');b.type='button';b.id=id;b.title=title
+  b.setAttribute('aria-label',title);b.onclick=()=>{b.blur();fn()};actions.append(b);return b
+ }
+ const prevTrack=addAction('previousTrack','Tappa precedente',()=>changeGrid(-1))
+ const launchButton=addAction('gridLaunch','Partenza',()=>gridGo())
+ const nextTrack=addAction('nextTrack','Tappa successiva',()=>changeGrid(1))
+ const undoGrid=addAction('gridUndo','Annulla',()=>gridBack())
+ prevTrack.textContent='−';nextTrack.textContent='+'
+ function gridState(){
+  const q=park.q,n=race.roster.length,my=!!race.roster[race.rank-1]?.[1]
+  const count=race.roster.reduce((t,v)=>t+(v[1]?1:0),0)
+  const ready=count===n&&my,solo=n===1,host=race.host
+  const label=q.choose?stageTitle(q.choose):race.free?'Free Ride':routeName(race.route)
+  const wait=race.free&&!host
+  const action=q.pending?q.pending:q.choose?'Proponi':race.free?host?'Scegli gara':'Attendi la proposta':
+   !my?'Sono pronto':host&&ready?solo?'Avvia allenamento':'Avvia gara':host?'Attendi i piloti':'Pronto ✓'
+  const undo=q.choose?'Indietro':race.proposal&&host?'Ritira gara':my?'Annulla pronto':''
+  const detail=q.choose?'Scegli la tappa':race.free?'Free Ride':solo?'Solo · senza premi':count+'/'+n+' pronti'
+  return {my,host,count,ready,label,action,detail,solo,undo,enabled:!q.pending&&!wait&&(!my||host&&ready||race.free)}
+ }
+ function gridValid(){return !!(park&&parkRide&&race&&racePhase==='lobby'&&!race.start)}
+ function changeGrid(d){
+  if(!gridValid()||!park.q.choose||park.q.pending)return
+  park.q.choose=1+(park.q.choose-1+d+50)%50
+  rideVR.feedback(.15,21)
+ }
+ function gridBack(){
+  if(!gridValid()||park.q.pending)return
+  if(park.q.choose){park.q.choose=0;park.q.gridUntil=0;return}
+  if(race.proposal&&race.host)gridSend('withdraw',{})
+  else if(gridState().my)gridSend('ready',{ready:false})
+ }
+ function gridGo(){
+  if(!gridValid()||park.q.pending)return
+  const q=park.q,g=gridState()
+  q.gridUntil=performance.now()+3600
+  if(!g.enabled)return
+  if(q.choose){
+   gridSend('propose',{track:q.choose,manual:!!cash().directRide})
+  }else if(race.free){
+   q.choose=race.track||1;q.axisLocked=true;ding(520)
+  }else if(!g.my){
+   gridSend('ready',{ready:true})
+  }else if(g.host&&g.ready)gridSend('start',{practice:g.solo})
+ }
+ function gridAxis(axis){
+  if(!gridValid()||!park.q.choose)return
+  if(Math.abs(axis)<.32)park.q.axisLocked=false
+  if(!park.q.axisLocked&&Math.abs(axis)>.68){
+   park.q.axisLocked=true;changeGrid(Math.sign(axis))
+  }
+ }
+ async function gridSend(action,params){
+  if(!park||!race||park.q.pending||racePhase!=='lobby')return
+  const q=park.q,rev=race.revision,n=params.track||race.track
+  const need=action==='propose'||action==='ready'&&params.ready
+  q.pending=need&&!ready50(n)?'Preparo la pista…':'Invio…'
+  q.gridUntil=performance.now()+4500
+  try{
+   // Keep the arena and the position heartbeat running during large downloads.
+   if(need&&!ready50(n))await need50(n)
+   if(park?.q!==q||racePhase!=='lobby'||race?.revision!==rev){q.pending='';return}
+   q.pending='Invio…'
+   await live(action,{...params,revision:rev})
+  }catch{
+   q.pending='';sayPark('RIPROVA',3300);onlineMsg='Pista non caricata. Riprova.'
+   if(!parkRide)refresh()
+  }
+ }
+ function gridReply(prev,a,action){
+  if(!park)return
+  const q=park.q
+  if(['ready','start','propose','withdraw'].includes(action)){
+   q.pending='';q.gridUntil=performance.now()+4200
+  }
+  if(a.start||!a.free||!a.host)q.choose=0
+  const changed=prev&&a.revision!==prev.revision
+  if(changed){
+   q.gridUntil=performance.now()+6500
+   if(parkRide){ding(680);rideVR.feedback(.35,80)}
+   if(!a.free){
+    villageAPI('map',{track:a.track}).then(applyMap).catch(()=>{})
+    need50(a.track).catch(()=>{})
+   }
+  }
+  if(!a.start&&prev&&a.host&&!a.free&&a.roster.every(p=>p[1])&&(!prev.roster.every(p=>p[1])||!prev.host)){
+   q.gridUntil=performance.now()+5000
+   if(parkRide){ding(880);rideVR.feedback(.24,80)}
+  }
+ }
+ function gridDraw(vr,g,now,blink){
+  const q=park.q,off=!!blink||racePhase!=='lobby'
+  actions.hidden=vr||off
+  if(!vr&&!off){
+   const label=g.action+'  ·  '+(q.choose?g.label:race.free?'Free Ride':g.detail)
+   if(label!==launchButton.textContent){
+    launchButton.textContent=label;launchButton.setAttribute('aria-label',label)
+   }
+   launchButton.disabled=!g.enabled
+   prevTrack.hidden=nextTrack.hidden=!q.choose
+   prevTrack.disabled=nextTrack.disabled=!!q.pending
+   undoGrid.hidden=!g.undo;undoGrid.disabled=!!q.pending
+   if(undoGrid.textContent!==g.undo)undoGrid.textContent=g.undo
+  }
+  let tip=g.enabled?'R3  '+g.action:g.action
+  if(q.choose)tip='R3  ·  T'+q.choose
+  const sub=q.pending?q.pending:q.choose?'◀  Stick destro  ▶    /    R3 proponi    /    L3 indietro':
+   (g.enabled?'R3  '+g.action:g.action)+(g.undo?'    /    L3  '+g.undo:'')
+  const note=vr&&!off&&(q.choose||q.pending||now<q.gridUntil||(!race.free&&q.v<.5&&!g.my))
+  return {tip,sub,note,title:g.label+(q.choose||race.free?'':g.solo?'  ·  Solo':'  ·  '+g.detail)}
  }
 
 
@@ -19950,7 +20096,7 @@ function openClub(){
   if(!lastScore||performance.now()-lastScore.at>2640)return ''
   return lastScore.coins?'+'+lastScore.coins+' monete':'Allenamento'
  }
- return {get park(){return park},get cruising(){return parkRide},updatePark,resetPark,needsHelp,recovered,netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
+ return {gridGo,gridBack,gridAxis,get park(){return park},get cruising(){return parkRide},updatePark,resetPark,needsHelp,recovered,netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
   get activeRun(){return activeRun},get data(){return data},get done(){return finished},get busy(){return isBusy},
   get plot(){return houseGroup},get picked(){return picked},get page(){return view},get waiting(){return armed},
   armOff(){armed=false},get needsTransition(){return !!transition}}

@@ -17,7 +17,15 @@ Per una sessione libera apri **Multiplayer**, poi **Free Ride**. Crea un'arena p
 
 Su Quest stringi i due Grip e premi A. Premi A in marcia per saltare, B per salutare, X per tornare alla griglia e Y per tornare nella stanza. Vicino all'officina B ti fa provare la moto. Premilo ancora per restituirla. Sul monitor usa WASD, Spazio, B, R e P. Apri **Come si gioca** per vedere il miglior tempo del giro fra gli anelli. Le pedane circolari lanciano la bici in aria.
 
-Nelle stanze di gara ogni partecipante porta 1.000 monete virtuali al montepremi, senza prelievo dal portafoglio. Premi **Sono pronto** nel menu della stanza. Puoi poi tornare in arena. Quando tutti sono pronti, l'organizzatore può avviare la gara con almeno due piloti. Il server fissa il premio alla partenza. I primi tre ricevono il 50%, il 30% e il 20%. In due il premio si divide al 60% e 40%. In Free Ride si gioca senza gara né accrediti.
+### Partire in sella
+
+Su Quest premi lo stick destro come un pulsante (R3). In una stanza di gara dai così il pronto. Quando tutti sono pronti, l'organizzatore preme di nuovo R3 per far partire il conto alla rovescia. In griglia afferra il manubrio con i due Grip e premi A.
+
+In Free Ride l'organizzatore preme R3, sposta lo stick destro a sinistra o destra per scegliere una tappa e lo preme di nuovo per proporla. La proposta vale anche come pronto dell'organizzatore. Gli altri premono R3 per accettare. Premendo lo stick sinistro (L3) puoi annullare il pronto oppure, se sei l'organizzatore, ritirare la proposta e tornare al Free Ride con lo stesso gruppo.
+
+Su schermo usa il pulsante in alto oppure Invio. Scegli la tappa con Q ed E e annulla con Backspace. Il menu con P o Y resta disponibile.
+
+Con almeno due partecipanti, ogni pilota porta 1.000 monete virtuali al montepremi, senza prelievo dal portafoglio. Il server fissa il premio alla partenza. I primi tre ricevono il 50%, il 30% e il 20%. In due il premio si divide al 60% e 40%. Se sei da solo puoi avviare un allenamento senza premi né record.
 
 ## Il rifugio e la carriera
 
