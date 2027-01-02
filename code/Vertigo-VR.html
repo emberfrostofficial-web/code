@@ -6138,6 +6138,7 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
   if(!s.glider&&chase>.52&&!xr.isPresenting){
    display.pose(s,0,true)
   }else display.rider.visible=false
+  if(s.remoteRace){cam.updateWorldMatrix(true,false);return}
   let badges=[]
   cam.updateWorldMatrix(true,false)
   for(let b of bots){
@@ -17468,7 +17469,14 @@ function openClub(){
  const ordered=cups.order.map(i=>stagesP[i])
  const indexByNum=n=>ordered[n-1]
  const solo=num=>({name:indexByNum(num).name,ids:[num],id:indexByNum(num).i,idx:-1,caption:indexByNum(num).mission})
- const plan=id=>id>=50?TOUR50[id-50]:solo(stagesP[id].num)
+ let routeDraft=[],originView='',originPage=0,customPlan=null
+ function racePlan(ids){
+  if(ids.length===1)return solo(ids[0])
+  return TOUR50.find(t=>t.ids.join()===ids.join())||{id:65,name:'Giro personalizzato',ids:ids.slice(),idx:-2}
+ }
+ function routeName(ids){return ids.length===1?stageTitle(ids[0]):racePlan(ids).name+' · '+ids.length+' tappe'}
+ function chooseRoute(ids){routeDraft=ids.slice();originView=view;originPage=page;show('hosting')}
+ const plan=id=>id===65?customPlan:id>=50?TOUR50[id-50]:solo(stagesP[id].num)
  const pilot=()=>cupPlayer(),cash=()=>wallet50(pilot())
  const plaque=p=>wallet50(p).sign?'Casa di '+wallet50(p).sign:p.name==='Tu'?'Casa tua':'Casa di '+p.name
  let view='home',page=0,picked=TOUR50[0],activeRun=null,loadToken=0,sceneReady=false,transition=null,isBusy=false,finished=null,activePilot=cupDb.selected,confirm=null
@@ -17480,7 +17488,7 @@ function openClub(){
  function goBack(){
   if(confirm){confirm=null;refresh();return}
   if(race){if(visitPage())visitBack();else show('lobby');return}
-  const link={roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
+  const link={formats:'online',onlineTheme:'formats',onlineLevel:'formats',compose:'formats',itinerary:'hosting',hosting:'formats',zones:browserMode==='host'?'formats':'housing',roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
   if(link[view]==='lounge'){inside('lounge');return}
   show(link[view]||'home')
  }
@@ -17503,21 +17511,21 @@ function openClub(){
   activePilot=cupDb.selected
   activeRun=save?{...save}:{id:t.id,index:0,points:0,ms:0,coins:0,valid:true,stars:0}
   picked=t;finished=lastScore=null;sceneReady=true;transition=null
-  if(t.ids.length>1){cash().saved={...activeRun};cupStore()}
+  if(!race&&t.ids.length>1){cash().saved={...activeRun};cupStore()}
  }
  const nextNum=()=>activeRun&&plan(activeRun.id).ids[activeRun.index]
  function feedback(d){notes=d;memo='';refresh()}
  function prepare(t,save=null,playNow=false,vrGate=true){
   if(isBusy)return
   let w=cash()
-  if(!save&&w.saved?.index>0&&t.ids.length>1&&!confirm){
+  if(!race&&!save&&w.saved?.index>0&&t.ids.length>1&&!confirm){
    confirm={text:'Ricominciare?',sub:'Sostituisce il campionato salvato. Monete e record rimangono.',fn:()=>prepare(t,null,playNow,vrGate)};refresh();return
   }
   let n=t.ids[save?.index||0],token=++loadToken
   const settle=()=>{
    if(token!==loadToken)return
    isBusy=false;confirm=null
-   initRun(t,save);startEdge(indexByNum(n),!save&&(t.idx===0||t.idx===1||t.idx===11))
+   initRun(t,save);startEdge(indexByNum(n),!race&&!save&&(t.idx===0||t.idx===1||t.idx===11))
    view='home';page=0;notes='';memo=''
    if(xr.isPresenting&&vrGate){armed=true;rideVR.reset();vrStandby();snap=dirty=true}
    else if(playNow){switchPlay(true);if(s.e===baseRift)control.secret=true}
@@ -17551,18 +17559,22 @@ function openClub(){
   a.index++
   if(a.index===t.ids.length){
    const completed={...a,name:t.name,finished:Date.now(),mission:a.stars===a.index}
-   if(t.ids.length>1){
+   if(t.ids.length>1&&t.id!==65){
     const wk=mondayUTC(completed.finished)
     if(w.week!==wk){w.week=wk;w.weekly={}}
     if(a.valid&&(!w.weekly[t.id]||cupSort(completed,w.weekly[t.id])<0))w.weekly[t.id]=completed
     const old=w.best[t.id]
     if(a.valid&&(!old||cupSort(completed,old)<0)){w.best[t.id]=completed;completed.record=true}
-    w.saved=null
+    if(!race)w.saved=null
    }
    transition={done:completed}
   }else{
-   w.saved={...a}
+   if(!race)w.saved={...a}
    const next=t.ids[a.index]
+   if(race){
+    runners.clear();nextSync=0
+    villageAPI('map',{track:next}).then(applyMap).catch(()=>{})
+   }
    if(indexByNum(next).i!==id||!ready50(next))transition={next}
    else prefetch()
   }
@@ -17578,14 +17590,16 @@ function openClub(){
    switchPlay(false);refuge.reset();refresh()
   }else{
    let next=tx.next
+   const token=++loadToken
    const enter=()=>{
-    isBusy=false;startEdge(indexByNum(next));prefetch()
+    if(token!==loadToken)return
+    sceneReady=true;isBusy=false;startEdge(indexByNum(next));prefetch()
     if(!playing)switchPlay(true);last=0;snap=true
    }
    if(ready50(next))enter()
    else{
     sceneReady=false;isBusy=true;switchPlay(false)
-    need50(next).then(()=>{sceneReady=true;enter()}).catch(fail)
+    need50(next).then(enter).catch(e=>{if(token===loadToken)fail(e)})
    }
   }
   return true
@@ -17644,6 +17658,10 @@ function openClub(){
    }
   }
   function select(t){picked=t;show('detail')}
+  function showStops(ids,to){
+   paginate(ids,6,(n,i)=>add(stageTitle(n),(i+1)+' / '+ids.length,()=>show(to)))
+   add('Indietro',to==='lobby'?'Stanza':'Crea partita',()=>show(to))
+  }
   const rank=n=>['Facile','Media','Esperta','Estrema'][TOUR50.slice(11).findIndex(t=>t.ids.includes(n))]
   const startLabel=xr.isPresenting?'Prepara la partenza':'Parti su schermo'
   if(isBusy){
@@ -17653,15 +17671,17 @@ function openClub(){
    add('Conferma','',()=>old.fn(),true);add('Annulla','',()=>{confirm=null;refresh()})
   }else if(race){
    const code=race.code,N=race.roster.length,my=race.roster.find(a=>a[0]===race.me),started=race.start
-   title='Stanza '+code;subtitle=stageTitle(race.track)+' · '+N+'/100'
+   title='Stanza '+code;subtitle=routeName(race.route)+' · '+N+'/100'
    note=onlineMsg||('Tu sei '+race.me+' · '+(race.host?'Organizzatore':'Pilota'))
    const leave=()=>add('Esci dalla stanza','Rifugio',leaveRace)
    if(visitPage()&&racePhase==='lobby'){
     const v=visitOptions(add,paginate)
     title=v.title;subtitle=v.subtitle;note=v.note;insideView=v.inside
+   }else if(view==='raceStops'&&racePhase==='lobby'){
+    title=routeName(race.route);subtitle='Ordine delle tappe';showStops(race.route,'lobby')
    }else if(view==='standings'){
     title=started?'Classifica live':'Piloti'
-    paginate(race.roster,6,([name,ok,prog,time],idx)=>add((idx+1)+'   '+name,started?time?cupSeconds(time):Math.round(prog/10)+'%':ok?'Pronto':'In attesa',()=>show('lobby'),false,name===race.me))
+    paginate(race.roster,6,([name,ok,prog,time,leg=0,n],idx)=>add((idx+1)+'   '+name,started?time?cupSeconds(time):(race.route.length>1?(leg+1)+'/'+race.route.length+' · T'+n+'  ':'')+Math.floor(prog/10)+'%':ok?'Pronto':'In attesa',()=>show('lobby'),false,name===race.me))
     add('Indietro','Stanza '+code,()=>show('lobby'))
    }else if(racePhase==='count'){
     title='Via tra '+Math.max(blink,0)+' s'
@@ -17676,10 +17696,17 @@ function openClub(){
     add('Visite',inboxCount?inboxCount+' inviti ricevuti':guestCount?guestCount+' in casa':'Invita a casa',()=>show('visitHub'),!!inboxCount)
     if(!onlineMsg&&inboxCount)note='Hai un invito da '+received()[0].peer+'. Apri Visite.'
     if(!onlineMsg&&!inboxCount&&guestCount)note=myGuests().find(x=>x.guestView).peer+' è a casa tua. Apri Visite.'
+    if(race.route.length>1)add('Itinerario',race.route.length+' tappe',()=>show('raceStops'))
     add('Piloti',N+' in attesa',()=>show('standings'));leave()
    }else{
     title=racePhase==='race'?'Gara in pausa':racePhase==='finish'?'Registro l’arrivo':race.rank+'º su '+N
-    if(racePhase==='race')add('Riprendi','Il tempo continua',resume,true)
+    if(racePhase==='race'){
+     if(activeRun)subtitle=(activeRun.index+1)+' / '+race.route.length+'  ·  '+stageTitle(nextNum())
+     if(!sceneReady&&activeRun){
+      note='Caricamento interrotto. Il tempo continua.'
+      add('Riprova','Carica la tappa',()=>{transition={next:nextNum()};advance()},true)
+     }else add('Riprendi','Il tempo continua',resume,true)
+    }
     else note=onlineMsg||('Tempo '+(my?.[3]?cupSeconds(my[3]):'…')+' · +'+(finished?.coins||0)+' monete')
     add('Classifica',race.rank+'º / '+N,()=>show('standings'))
     leave()
@@ -17717,7 +17744,7 @@ function openClub(){
    title='Multiplayer';subtitle='Gare a tempo con partenza comune. Fino a 100 piloti per stanza.'
    add('Entra con codice','6 cifre',()=>{lobbyDigits='';show('roomCode')})
    add('Trova partita','Stanze aperte',()=>{feedback('Cerco partite…');live('list')},true)
-   add('Crea partita','Scegli la tappa',()=>{browserMode='host';show('zones')})
+   add('Crea partita','Scegli la gara',()=>{browserMode='host';routeDraft=[];show('formats')})
    add('Indietro','Rifugio',back)
    if(!note)note='Chi entra condivide uno pseudonimo, la posizione in gara e il tempo. I rivali vicini non causano collisioni.'
   }else if(view==='roomCode'){
@@ -17728,26 +17755,56 @@ function openClub(){
    add('Indietro','',()=>show('online'))
   }else if(view==='rooms'){
    title='Stanze aperte';subtitle=rooms.length?'Scegli la gara a cui unirti.':'Nessuna gara in attesa. Creane una per i tuoi amici.'
-   if(rooms.length)paginate(rooms,5,x=>add('#'+x.code+' · '+x.total+'/100',stageTitle(x.track),()=>{feedback('Entro…');live('join',{code:x.code})}))
+   if(rooms.length)paginate(rooms,5,x=>add('#'+x.code+' · '+x.total+'/100',routeName(x.route||[x.track]),()=>{feedback('Entro…');live('join',{code:x.code})}))
    add('Aggiorna','Cerca ancora',()=>live('list'))
-   add('Crea partita','Nuova stanza',()=>{browserMode='host';show('zones')})
+   add('Crea partita','Nuova stanza',()=>{browserMode='host';routeDraft=[];show('formats')})
    add('Indietro','Multiplayer',()=>show('online'))
+  }else if(view==='formats'){
+   title='Crea partita';subtitle='Una partenza per tutti. Il cronometro continua fino all’ultima tappa.'
+   add('Campionati a tema','10 mondi',()=>show('onlineTheme'),true)
+   add('Difficoltà','4 livelli',()=>show('onlineLevel'))
+   add('Grande avventura','50 tappe',()=>chooseRoute(TOUR50[0].ids))
+   add('Giro personalizzato','Da 2 a 50 tappe',()=>{routeDraft=[];show('compose')})
+   add('Tappa singola','Scegli una pista',()=>show('zones'))
+   add('Indietro','Multiplayer',()=>show('online'))
+  }else if(view==='onlineTheme'||view==='onlineLevel'){
+   const byTheme=view==='onlineTheme'
+   title=byTheme?'Campionati a tema':'Difficoltà';subtitle='Scegli un percorso da correre insieme.'
+   paginate(byTheme?themes:TOUR50.slice(11),5,t=>add(t.name,t.ids.length+' tappe',()=>chooseRoute(t.ids)))
+   add('Indietro','Tipo di gara',()=>show('formats'))
+  }else if(view==='compose'){
+   title='Giro personalizzato';subtitle='Scegli le tappe in ordine. Tocca di nuovo per rimuovere.'
+   paginate(ordered,5,g=>{
+    const i=routeDraft.indexOf(g.num)
+    add(stageTitle(g.num),i<0?rank(g.num):'✓  '+(i+1)+'ª del giro',()=>{
+     if(i<0)routeDraft.push(g.num);else routeDraft.splice(i,1)
+     feedback('')
+    },false,i>=0)
+   })
+   add('Riepilogo',routeDraft.length+' / 50',()=>{if(routeDraft.length<2)return feedback('Scegli almeno due tappe.');chooseRoute(routeDraft)},routeDraft.length>1)
+   add('Indietro','Tipo di gara',()=>show('formats'))
+   if(!note)note=routeDraft.length?'Ordine   '+(routeDraft.length>10?'…  ':'')+routeDraft.slice(-10).join(' → '):'Puoi mescolare tutti i mondi.'
+  }else if(view==='itinerary'){
+   title=routeName(routeDraft);subtitle='Ordine delle tappe'
+   showStops(routeDraft,'hosting')
   }else if(view==='hosting'){
-   title='Crea partita';subtitle=stageTitle(pickedTrack)
-   add('Apri la stanza','Pubblica · 100 posti',()=>{feedback('Preparo il percorso…');live('create',{track:pickedTrack})},true)
-   add('Cambia tappa','Indietro',()=>show('tracks'))
+   title='Crea partita';subtitle=routeName(routeDraft)
+   add('Apri la stanza','Pubblica · 100 posti',()=>{if(!sending){feedback('Preparo il percorso…');live('create',{track:routeDraft[0],route:routeDraft.slice()})}},true)
+   if(routeDraft.length>1)add('Itinerario','Vedi le tappe',()=>show('itinerary'))
+   if(originView==='compose')add('Modifica giro','Scegli le tappe',()=>show('compose',originPage))
+   add('Cambia gara','Tipo di gara',()=>show('formats'))
    add('Rifugio','Annulla',back)
-   if(!note)note='Comunica il numero della stanza agli amici. La gara inizia quando tutti sono pronti.'
+   if(!note)note='Comunica il codice agli amici. Partirete tutti insieme.'
   }else if(view==='zones'||view==='tracks'){
    const hosting=browserMode==='host'
    if(view==='zones'){
     title='Scegli il mondo';subtitle=hosting?'Dove vuoi gareggiare?':'In quale zona vuoi abitare?'
     paginate(themes,5,(t,i)=>add(t.name,t.ids.length+' tappe',()=>{pickedTrack=t.ids[0];show('tracks')}))
-    add('Indietro',hosting?'Multiplayer':'Case',()=>show(hosting?'online':'housing'))
+    add('Indietro',hosting?'Multiplayer':'Case',()=>show(hosting?'formats':'housing'))
    }else{
     const t=themes[model50(pickedTrack)]
     title=t.name;subtitle=hosting?'Scegli la pista per la gara.':'Scegli una tappa per aprire la mappa dei terreni.'
-    paginate(t.ids,6,n=>add(stageTitle(n),hosting?rank(n):houseLevel(n)?'Di proprietà':'Mappa',()=>{pickedTrack=n;if(hosting)show('hosting');else selectMap(n)}))
+    paginate(t.ids,6,n=>add(stageTitle(n),hosting?rank(n):houseLevel(n)?'Di proprietà':'Mappa',()=>{pickedTrack=n;if(hosting)chooseRoute([n]);else selectMap(n)}))
     add('Indietro','Mondi',()=>show('zones',Math.floor(t.idx/6)))
    }
   }else if(view==='housing'||view==='homes'){
@@ -18285,7 +18342,7 @@ function openClub(){
 
  function leaveRace(){
   const old=race;clearInvitations()
-  ++requestSerial;race=null;roomResult=null;racePhase='';freezeUntil=0;liveBoard=false;runners.clear();s.remoteRace=false;onlineMsg=''
+  ++requestSerial;++loadToken;isBusy=false;transition=null;race=null;roomResult=null;racePhase='';freezeUntil=0;liveBoard=false;runners.clear();s.remoteRace=false;onlineMsg=''
   sending=false
   if(old){villageAPI('leave',{code:old.code}).catch(()=>{});activeRun=null;sceneReady=armed=false;finished=null}
   show('home')
@@ -18298,11 +18355,11 @@ function openClub(){
    if(action==='ready'||action==='create')await need50(action==='create'?params.track:race.track)
    let sent=Date.now()
    if(serial!==requestSerial)return
-   const a=await villageAPI(action,{...params,...prev?{code:prev.code}:{}})
+   const a=await villageAPI(action,{protocol:2,...params,...prev?{code:prev.code}:{}})
    if(serial!==requestSerial){if(a?.code&&!prev)villageAPI('leave',{code:a.code}).catch(()=>{});return}
    sending=false
    if(action==='list'){rooms=a.list;return show('rooms')}
-   race=a;roomOffset=a.now-(Date.now()+sent)/2
+   a.route??=[a.track];race=a;roomOffset=a.now-(Date.now()+sent)/2
    onlineMsg='';networkAge=Date.now()
    if(!prev){
     cupStore();racePhase='lobby';liveBoard=false;roomResult=null;chosenAlone()
@@ -18314,13 +18371,9 @@ function openClub(){
     racePhase='count';blink=Math.ceil((a.start-a.now)/1000);liveBoard=false;show('lobby')
    }
    if(!a.start&&action==='start')onlineMsg='Servono almeno 2 piloti, tutti pronti.'
-   for(let [name,age,x,y,z,yaw,v,ice,moto] of a.close){
-    const pre=runners.get(name),target=V(x,y,z),now=performance.now()
-    const lag=Math.min(1.05,age*.001+(Date.now()-sent)*.0005)
-    target.addScaledVector(V(-sin(yaw),0,-cos(yaw)),lag*v)
-    runners.set(name,{pos:pre&&pre.pos.distanceTo(target)<33?pre.pos:target.clone(),target,yaw,v,moto,ice,at:now,started:pre?.started||now})
-   }
-   for(let name of runners.keys())if(!a.close.some(z=>z[0]===name))runners.delete(name)
+   const own=a.roster[a.rank-1]
+   if(!activeRun||(own?.[4]??0)===activeRun.index)receivePeers(a.close,Date.now()-sent)
+   else runners.clear()
    if(racePhase==='finish'&&a.roster[a.rank-1]?.[3])racePhase='podium'
    visitReply(action,params)
    if(!prev)show('lobby')
@@ -18332,17 +18385,37 @@ function openClub(){
    if(visitPage()&&[403,404,409].includes(e.status)&&['sync','visitView','acceptVisit'].includes(action)){galleryWaiting=false;show('visitHub',0,onlineMsg)}
    if(!prev)feedback(onlineMsg)
    else if(!playing)refresh()
-  }finally{if(serial===requestSerial)nextSync=Date.now()+(racePhase==='race'?780:racePhase==='finish'?630:1900)}
+  }finally{
+   // A previous-leg request can still be in flight as the local bike crosses a gate.
+   // Send the new leg on the first frame after that response, without the polling delay.
+   const crossed=params.state&&racePhase==='race'&&activeRun&&params.state[12]!==activeRun.index
+   const justFinished=racePhase==='finish'&&!params.finish
+   if(serial===requestSerial)nextSync=!onlineMsg&&(crossed||justFinished)?0:racePhase==='race'&&!onlineMsg?
+    Math.max(Date.now()+24,then+(race?.roster.length<=4?195:race?.roster.length<=15?310:600)):
+    Date.now()+(racePhase==='finish'?630:onlineMsg?1100:1900)}
  }
  function chosenAlone(){activeRun=null;sceneReady=armed=false;finished=null;confirm=null}
  function transmit(){
   if(!race||sending)return
   const end=racePhase==='finish',q={}
-  if(end||racePhase==='race'){
-   const v=net.vector(s.e,s.d),progress=cl(Math.round(1000*(cupNow?.far||0)/(cupNow?.g?.meters||1)),0,999)
-   q.state=[s.ground.x,s.ground.y+(s.h||0),s.ground.z,Math.atan2(-v.x,-v.z),playing?s.v:0,+(s.wheels==='ice'),+(s.kit==='moto'),end?1000:progress].map(x=>+x.toFixed(3));q.finish=end
+  if(racePhase==='race'&&!sceneReady&&activeRun){
+   const n=nextNum(),g=indexByNum(n)
+   q.state=[0,0,0,0,0,0,0,0,g.e.id,g.start,0,-1,activeRun.index,5,0,0,0,0,n]
+  }else if(end||racePhase==='race'&&activeRun){
+   const leg=end?race.route.length-1:activeRun.index
+   const progress=cl(Math.round(1000*(cupNow?.far||0)/(cupNow?.g?.meters||1)),0,999)
+   const kind=end||s.fall?5:s.roam?s.roam.grounded?2:3:s.glider?4:s.air?1:0
+   const yaw=s.roam?.yaw??s.yaw,v=playing?s.v:0
+   const forward=playing?(s.glider?.speed??v*cos(s.air?0:s.wheelSteer||0)):0
+   const climb=s.roam?.vy??s.glider?.vy??(s.air?s.air.vy-s.air.g*s.air.t:0)
+   q.state=[s.ground.x,s.ground.y+(s.h||0),s.ground.z,Math.atan2(sin(yaw),cos(yaw)),v,
+    +(s.wheels==='ice'),+(s.kit==='moto'),end?1000:progress,
+    s.e.id,Math.max(0,s.d),cl(s.x,-200,200),s.lane?s.e.lines.indexOf(s.lane):-1,
+    leg,kind,s.h||0,forward,playing?cl(s.vx||0,-65,65):0,playing?cl(climb||0,-240,240):0,race.route[leg]
+   ].map(x=>Math.round(x*1000)/1000)
+   q.finish=end
   }
-  live('sync',q)
+  return live('sync',q)
  }
  function netFrame(t){
   if(!race)return
@@ -18352,36 +18425,152 @@ function openClub(){
    if(left!==blink){blink=left;refresh()}
    if(!left&&ready50(race.track)){
     racePhase='race';nextSync=0
-    prepare(solo(race.track),null,true,true)
+    customPlan=racePlan(race.route)
+    prepare(customPlan,null,true,true)
     s.remoteRace=true;refresh()
    }
   }
   if(Date.now()>nextSync&&!sending)transmit()
  }
- const riderTags=[]
+ // Coordinates are measured along the actual edge and perpendicular to it.
+ // Smooth those two values, never the world-space chord across a bend.
+ function receivePeers(rows,rtt){
+  const keep=new Set(),now=performance.now()
+  for(let [name,age,X,Y,Z,yaw,v,ice,moto,pct,id,d,x,laneId,leg,kind,h,vd,vx,vy,num] of rows){
+   const legacy=id===undefined
+   if(legacy){if(race.route.length!==1)continue;kind=6;leg=0;num=race.track;vd=vx=vy=h=0;d=s.d;x=0}
+   const e=legacy?s.e:net.byId(id)
+   if(!e||kind===5||!activeRun||leg!==activeRun.index||num!==nextNum()||age>1700||e.cento&&e.cento!==num)continue
+   const lane=e.lines?.[laneId]||null
+   if(laneId>=0&&!lane)continue
+   const last=runners.get(name),at=now-age-Math.min(250,rtt*.5)
+   const road=kind===0,offset=x-(road&&lane?net.park.band(lane,d):0)
+   const same=last&&last.e===e&&last.lane===lane&&last.kind===kind&&last.leg===leg&&
+    at-last.at<850&&d>=last.rawD-.75&&Math.abs(d-last.d)<14&&Math.abs(offset-last.offset)<4
+   const r=same?last:{d,offset,spin:0,stamp:now}
+   Object.assign(r,{e,lane,at,leg,num,kind,rawD:d,rawOffset:offset,h,yaw,v,vd,vx,vy,X,Y,Z,pct,ice,moto})
+   keep.add(name);runners.set(name,r)
+  }
+  for(const name of runners.keys())if(!keep.has(name))runners.delete(name)
+ }
+ function trackSample(e,d,lane,offset,grounded){
+  d=cl(d,0,e.length)
+  let x=offset
+  if(grounded&&lane)x=net.park.band(lane,d)+cl(offset,-lane.half,lane.half)
+  else if(e.cento){
+   const q={e,d,x,veniceSide:Math.sign(x),vx:0,push:0}
+   centoClamp(q);x=q.x
+  }else if(grounded){const half=net.width(e,d);x=cl(x,-half,half)}
+  const p=net.sideAt(e,d,x)
+  if(grounded)p.y+=lane?net.park.relief(lane,d):net.park.ramp(e,d)+(e.cento?centoSurface(e,d,x):0)
+  return p
+ }
+ function peerPose(r,now){
+  const age=Math.max(0,(now-r.at)*.001)
+  if(age>1.65||r.num!==nextNum()||r.leg!==activeRun?.index)return null
+  const {kind,e,lane,vd,vx,vy}=r
+  const dt=cl((now-r.stamp)*.001,0,.1)
+  r.stamp=now
+  const lag=Math.min(age,kind===0?.285:.16)
+  const targetD=cl(r.rawD+vd*lag,0,e.length)
+  const goal=r.rawOffset+cl(vx*Math.min(lag,.12),-.94,.94)
+  const moving=age<.285&&kind===0
+  const weight=1-Math.exp(-dt*17)
+  const estimated=r.d+(moving?vd*dt:0)
+  r.d=kind!==0?targetD:cl(estimated+(targetD-estimated)*weight,Math.max(0,targetD-1.6),Math.min(e.length,targetD+.55))
+  if(kind===0){
+   if(lane)r.d=Math.min(r.d,lane.b)
+   else{
+    // Do not infer a jump from speed. Hold at the lip until a takeoff arrives.
+    const lip=e.ramps.find(j=>j.d>=r.rawD&&j.d<r.d)
+    if(lip)r.d=lip.d
+   }
+  }
+  r.offset=kind===0?r.offset+(goal-r.offset)*weight:goal
+  r.spin+=dt*(moving||age<.16?r.v:0)
+  if(kind===2||kind===3||kind===6){
+   // A real shortcut has no track coordinates. Follow the terrain until takeoff.
+   const dir=V(-sin(r.yaw),0,-cos(r.yaw))
+   let p=V(r.X,r.Y,r.Z).addScaledVector(dir,kind===6?0:Math.min(.11,age)*r.v)
+   if(kind===2){
+    p.y=W.ground(p.x,p.z);dir.y=W.ground(p.x+dir.x*.5,p.z+dir.z*.5)-W.ground(p.x-dir.x*.5,p.z-dir.z*.5)
+   }else if(kind===3){p.y+=vy*lag-7.8*lag*lag;dir.y=cl(vy/Math.max(4,r.v),-1,1)}
+   return {p,dir}
+  }
+  if(kind===4){
+   const p=V(r.X,r.Y,r.Z)
+   return {p,dir:net.vector(e,r.rawD)}
+  }
+  const grounded=kind===0,steer=cl(vx/Math.max(4,vd),-.68,.68)
+  const sample=u=>trackSample(e,r.d+u,lane,r.offset+u*steer,grounded)
+  const p=sample(0),back=sample(-.58),front=sample(.58)
+  if(!grounded){
+   p.y+=r.h+vy*lag-5.8*lag*lag
+   if(e.cento||r.h>=0&&!lane&&Math.abs(r.offset)<net.width(e,r.d)){
+    p.y=Math.max(p.y,trackSample(e,r.d,null,r.offset,true).y)
+   }
+   front.y+=cl(vy/Math.max(6,vd),-.9,.9)
+  }
+  return {p,dir:front.sub(back)}
+ }
+ function onlineDistance(){
+  const place=race.rank+'º/'+race.roster.length
+  if(Date.now()-networkAge>2400)return 'Connessione…'
+  if(racePhase!=='race'||!activeRun)return place
+  const leg=activeRun.index,stage=race.route.length>1?'  T'+(leg+1)+'/'+race.route.length:''
+  if(race.roster.length!==2)return place+stage
+  const other=race.roster.find(a=>a[0]!==race.me)
+  if(!other)return place+stage
+  if(other[3])return place+'  Già al traguardo'
+  if((other[4]||0)!==leg)return place+'  Rivale '+(other[4]+1)+'/'+race.route.length
+  const r=runners.get(other[0])
+  if(!r||performance.now()-r.at>1580)return place+stage
+  const g=cupNow?.g
+  if(!g)return place+stage
+  const delta=r.e===s.e&&r.kind!==6&&!s.roam&&r.kind!==2&&r.kind!==3?r.d-s.d:g.meters*r.pct/1000-cups.progress(s,g)
+  const m=Math.round(Math.abs(delta))
+  return place+(m<2?'  Vicino':delta>0?'  Avanti ':'  Dietro ')+(m<2?'':m+' m')
+ }
  function rivals(dt){
   if(!s.remoteRace)return
   rivalCrown.visible=false
   stat.position=s.rank=race?.rank||1
-  let k=0,t=performance.now()
-  for(let [name,r] of runners){
-   const elapsed=(t-r.at)/1000
-   if(elapsed>4||k>=bots.length)continue
-   const goal=r.target.clone().addScaledVector(V(-sin(r.yaw),0,-cos(r.yaw)),Math.min(1.22,elapsed)*r.v)
-   r.pos.lerp(goal,1-Math.exp(-11*dt))
-   let dist=r.pos.distanceTo(s.ground)
-   if(dist>124||dist<1.38)continue
-   const m=bots[k].model
-   m.pose({...s,ground:r.pos,h:0,v:r.v,air:null,fall:false,roam:null,trick:null,lane:null,glider:null,crank:t*.007,distance:t*.001*r.v},dist)
-   m.rider.rotation.set(0,r.yaw,0);m.label.visible=false
+  const t=performance.now(),used=new Set(),viewQ=cam.getWorldQuaternion(new T.Quaternion())
+  for(const b of bots)b.model.rider.visible=false
+  const visible=[]
+  for(const [name,r] of runners){
+   const q=peerPose(r,t)
+   if(!q)continue
+   const dist=q.p.distanceTo(s.ground)
+   if(!Number.isFinite(dist)||dist>124||dist<1.38)continue
+   visible.push({name,r,dist,...q})
+  }
+  visible.sort((a,b)=>a.dist-b.dist)
+  for(const {name,r,dist,p,dir} of visible.slice(0,bots.length)){
+   // Keep the same jersey as riders swap positions or leave the field of view.
+   const slot=bots.find(b=>!used.has(b)&&b.model.rider.userData.remoteTag?.name===name)||
+    bots.find(b=>!used.has(b)&&!runners.has(b.model.rider.userData.remoteTag?.name))||bots.find(b=>!used.has(b))
+   if(!slot)break
+   used.add(slot)
+   const m=slot.model,air=[1,3,4].includes(r.kind)
+   m.pose({e:r.e,d:r.d,ground:p,h:0,v:r.v,vx:0,bank:0,turn:0,land:0,dive:0,wheel:0,
+    air:air?{}:null,crank:r.spin*.53,distance:r.spin,time:t*.001,cadence:r.v*.56},dist)
+   m.rider.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(p,p.clone().add(dir),V(0,1,0)))
+   m.label.visible=false
    const old=m.rider.userData.remoteTag
    if(old?.name!==name){
     if(old){m.rider.remove(old);old.geometry.dispose();old.material.map?.dispose();old.material.dispose()}
-    const tag=signBoard(m.rider,name,1.81,.36,'#a6ffec','#153447');tag.name=name;tag.position.set(0,2.1,0);m.rider.userData.remoteTag=tag
+    const tag=signBoard(m.rider,name,1.81,.36,'#a6ffec','#153447')
+    const lit=tag.material;tag.material=new T.MeshBasicMaterial({map:lit.map,toneMapped:false});lit.dispose()
+    tag.name=name;tag.position.set(0,2.1,0);m.rider.userData.remoteTag=tag
    }
-   m.rider.userData.remoteTag.visible=dist>3&&dist<44;k++
+   const tag=m.rider.userData.remoteTag
+   tag.visible=dist>3&&dist<55
+   if(tag.visible){
+    tag.scale.setScalar(cl(dist*.077,.69,2.05))
+    tag.quaternion.copy(m.rider.quaternion).invert().multiply(viewQ)
+   }
   }
-  for(;k<bots.length;k++)bots[k].model.rider.visible=false
  }
  function communityHomes(){
   signal()
@@ -18445,7 +18634,7 @@ function openClub(){
   return true
  }
  function rideNotice(){
-  if(s.remoteRace&&race)return onlineMsg?'Connessione…':race.rank+'º / '+race.roster.length+'  ONLINE'
+  if(s.remoteRace&&race)return onlineMsg?'Connessione…':onlineDistance()
   if(!lastScore||performance.now()-lastScore.at>2640)return ''
   return lastScore.coins?'+'+lastScore.coins+' monete':'Allenamento'
  }
