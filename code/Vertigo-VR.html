@@ -328,7 +328,7 @@ body #hud #intro{left:clamp(14px,3vw,62px)!important;width:min(402px,calc(100vw 
 <p><b>Calibrazione</b> · Da seduto, guarda avanti. Porta le mani all’altezza del manubrio, larghe come le spalle. Stringi entrambi i Grip laterali e premi A per partire. Y mette in pausa. A riprende. In pausa, rilascia e stringi di nuovo entrambi i Grip per ricalibrare.</p>
  <p><b>Guida</b> · Per girare a destra spingi avanti la mano sinistra, avvicina la destra e inclina il busto a destra. Puoi mollare una mano. Per riagganciarla, stringi il Grip vicino all’impugnatura. Senza mani la bici frena e si mette in pausa. L’inclinazione è stimata dallo spostamento del visore.</p>
  <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Rilascia il destro per rallentare. Raddrizza il manubrio per tenere la tua linea. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. La bici di serie arriva a 55 km/h. Con i mezzi più potenti puoi riattivare il limite in Opzioni.</p>
- <p><b>X</b> ti riporta al centro della pista da fermo. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
+ <p>Premi <b>X a sinistra</b> anche in movimento per rientrare subito. Su tastiera premi <b>R</b>. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
  <p><b>A</b> salta o apre il paracadute. <b>B</b> fa un backflip. B con lo stick destro di lato per il 360°, avanti o indietro per Superman o No Hands. Clic destro per NOS, sinistro per deviazione. B + clic destro per tuta alare, B + clic sinistro per Tailwhip. Con il manubrio, stick destro indietro per impennare o avanti per il turbo mentre acceleri.</p></details>
  <details><summary>Il cartello sul vetro</summary><p>Saluta con una mano libera, o premi B (H su tastiera). Riprendi entrambi i Grip, rilascia il gas e accelera di nuovo. Sterza per le stelle. X per tornare sul ponte.</p></details>
  <div id="vlinks"><button hidden id="vRestart">Ricomincia</button></div>
@@ -359,7 +359,7 @@ body #hud #intro{left:clamp(14px,3vw,62px)!important;width:min(402px,calc(100vw 
 <p><b>Calibrazione</b> · Da seduto, guarda avanti. Porta le mani all’altezza del manubrio, larghe come le spalle. Stringi entrambi i Grip laterali e premi A per partire. Y mette in pausa. A riprende. In pausa, rilascia e stringi di nuovo entrambi i Grip per ricalibrare.</p>
  <p><b>Guida</b> · Per girare a destra spingi avanti la mano sinistra, avvicina la destra e inclina il busto a destra. Puoi mollare una mano. Per riagganciarla, stringi il Grip vicino all’impugnatura. Senza mani la bici frena e si mette in pausa. L’inclinazione è stimata dallo spostamento del visore.</p>
  <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Rilascia il destro per rallentare. Raddrizza il manubrio per tenere la tua linea. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. La bici di serie arriva a 55 km/h. Con i mezzi più potenti puoi riattivare il limite in Opzioni.</p>
- <p><b>X</b> ti riporta al centro della pista da fermo. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
+ <p>Premi <b>X a sinistra</b> anche in movimento per rientrare subito. Su tastiera premi <b>R</b>. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
  <p><b>A</b> salta o apre il paracadute. <b>B</b> fa un backflip. B con lo stick destro di lato per il 360°, avanti o indietro per Superman o No Hands. Clic destro per NOS, sinistro per deviazione. B + clic destro per tuta alare, B + clic sinistro per Tailwhip. Con il manubrio, stick destro indietro per impennare o avanti per il turbo mentre acceleri.</p><p>Se il visore perde i controller o apri il menu di sistema, la gara va in pausa. Esci dalla modalità immersiva per cambiare tappa o risoluzione. La qualità Leggera riduce la risoluzione e la distanza dei dettagli.</p><p><b>Su schermo</b> · W e S per pedalare e frenare, A e D per sterzare. Spazio per saltare. Maiusc per lo scatto e Z per il NOS. V per uscire, R per rientrare, P per la pausa, B per la prova a 55 km/h senza record.</p>
 <details><summary>Rilievo, materiali e crediti</summary>
 <p>Tracciato ricavato da Vertigo-Montagna.glb. Impianto e cinque varianti della Montagna perduta, profilo altimetrico adattato e tredici varianti dalla versione Seceda. Percorsi immaginari.</p>
@@ -3611,16 +3611,63 @@ function ride(T,W,robot=null){
   set(e,d)
   s.ground=point(e,d);s.yaw=yaw(dir(e,d));s.slope=dir(e,d).y
  }
- function recover(){
-  let d=cl(s.d,0,s.e.length-1)
-  if(s.e.weak&&d>=s.e.weak.a-6&&d<=s.e.weak.b+1)d=s.e.weak.a-39
-  s.glider=null;s.roam=null;s.push=0;s.offGrace=.45;s.nosTime=0;s.nosPending=false
-  for(let j of s.e.ramps)if(d>=j.d-12&&d<=j.d+max(54,j.gap+9))d=max(0,j.d-32)
-  set(s.e,d);Object.assign(s,{air:null,trick:null,queue:'',lane:null,fall:0,turn:0,x:0,vx:0,h:0,edgeRisk:0,flyCam:0,wheel:0,manualT:0,laneBoost:0})
-  if(s.e.cento>=28){centoClamp(s);s.h=centoSurface(s.e,d,s.x)}
-  s.ground=(s.e.cento>=28)?sideAt(s.e,d,s.x):point(s.e,d);s.yaw=yaw(dir(s.e,d));s.slope=dir(s.e,d).y
-  s.resp=1.1;s.v=min(s.v,10);s.streak=s.combo=s.comboTime=0
+ // A manual reset uses the last road coordinate, even after a long free descent.
+ // Never place the rider ahead of that coordinate or in the previous timed stage.
+ function rescuePoint(stage){
+  let e=s.roam?.from||s.e,d=s.roam?.checkpoint??s.d
+  const side=Math.sign(s.x)||s.veniceSide||1
+  if(e.parent&&(e.cut||e.fault)&&e.parent.n===e.n){
+   d=e.at;e=e.parent
+  }
+  const start=e===stage?.e?stage.start:0
+  d=cl(d,start,Math.max(start,e.length-.25))
+  // Check again after each retreat. A ramp can be just after a damaged bridge.
+  const barriers=e.ramps.map(j=>[j.d-26,j.d+(j.gap||0)+4, j.d-32])
+  if(e.weak)barriers.push([e.weak.a-19,e.weak.b+3,e.weak.a-39])
+  for(const z of e.hazards)if(Math.abs(z.x)<(z.r||0)+1.2)barriers.push([z.d-7,z.d+3,z.d-10])
+  barriers.sort((a,b)=>b[1]-a[1])
+  for(const [a,b,back] of barriers)if(d>=a&&d<=b)d=Math.max(start,back)
+  // At a split the geometric centre can be water, a wall or a building.
+  let x=0
+  if(e.cento){
+   const q={e,d,x:0,veniceSide:side,vx:0,push:0}
+   centoClamp(q,side)
+   if(q.x){
+    const limit=Math.min(e.ridge.maxX(d)-.16,e.ridge.width(d)-.24)
+    x=Math.sign(q.x)*(Math.abs(q.x)+Math.max(Math.abs(q.x),limit))*.5
+   }
+  }
+  return {e,d,x}
  }
+ function recover(manual=false,stage=null){
+  let e=s.e,d=cl(s.d,0,s.e.length-1),x=0
+  if(manual){
+   const spot=rescuePoint(stage)
+   e=spot.e;d=spot.d;x=spot.x
+   Object.assign(s,{wheelSteer:0,bank:0,dive:0,shake:0,hitLag:0,impact:0,ache:0,land:0,buffer:0,
+    spring:0,fork:0,bump:0,boosting:false,boostTime:0,slipTime:0,draft:0,faultTravel:false,
+    veniceSide:Math.sign(x),softTime:0,cutLock:0,spin:0,landing:'',landingTime:0})
+  }else{
+   if(e.weak&&d>=e.weak.a-6&&d<=e.weak.b+1)d=e.weak.a-39
+   for(let j of e.ramps)if(d>=j.d-12&&d<=j.d+max(54,j.gap+9))d=max(0,j.d-32)
+  }
+  s.glider=null;s.roam=null;s.push=0;s.offGrace=.45;s.nosTime=0;s.nosPending=false
+  set(e,d);Object.assign(s,{air:null,trick:null,queue:'',lane:null,fall:0,turn:0,x,vx:0,h:0,edgeRisk:0,flyCam:0,wheel:0,manualT:0,laneBoost:0})
+  if(e.cento>=28){centoClamp(s);s.h=centoSurface(e,d,s.x)}
+  if(manual)s.h+=park.ramp(e,d)
+  s.ground=sideAt(e,d,s.x);s.yaw=yaw(dir(e,d));s.slope=dir(e,d).y
+  s.resp=1.1;s.v=manual?0:min(s.v,10);s.streak=s.combo=s.comboTime=0
+ }
+
+
+
+
+
+
+
+
+
+
  function free(){if(s.roam){recover();s.free=false}else s.free=!s.free;s.edgeRisk=0;return true}
  function sample(d,offset=0){
   let e=s.e
@@ -4839,6 +4886,7 @@ async function boot(){
  const T=THREE,{PI,sin,cos,min,max,round,abs,hypot}=Math,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>min(b,max(a,x)),pad=i=>String(i+1).padStart(2,'0')
  let cabin50=null; const pair50=[-1,1]
  ;({HABITAT,PBR,surfaceFiles,mxMeadowTexture,mxPanorama}=await advance50)
+ let keyReturnUntil=0
  const canvas=$('view'),renderer=new T.WebGLRenderer({canvas,antialias:true,stencil:true,powerPreference:'high-performance'})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(77,1,.18,29500),rig=new T.Group()
  cam.rotation.order='YXZ';rig.add(cam);scene.add(rig)
@@ -5438,7 +5486,7 @@ const gearVR=(()=>{
   const release=xr.isPresenting&&playing&&rideVR.releaseRequired
   const pedal=xr.isPresenting?Math.round(((control.throttle||0)-(control.pressure||0))*100):0
   const secret=summitVR.active?summitVR.taxi.display():albumVR?.display()
-  if(secret&&!standby)[standby,info]=secret
+  if(secret&&!standby&&!cabin50?.needsHelp())[standby,info]=secret
   const key=[speed,d,stat.position,t?.i,s.gotGates,standby,info,s.nosTime>0,s.bottle,release,pedal,cabin50?.rideNotice()].join();if(!standby&&cabin50?.rideNotice())info=cabin50.rideNotice()
   if(key===previous)return
   previous=key
@@ -6036,7 +6084,7 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
  skin(career.color)
  let rear=false,external=false,chase=0,rideStart=0,startMeter=0,priorPass=0,practice=false,recordChanged=false
  function raceStart(e,d=0){
-  albumVR?.reset();summitVR.reset(e,d)
+  albumVR?.reset();summitVR.reset(e,d);keyReturnUntil=0
   selectCareer(cupDb.selected);skin(career.color)
   repeatWings=false;rear=false;raceDay.reset(e,d,career.rival,career.scores[career.rival]);control.secret=false;rideStart=e.id;startMeter=d;stat.start=d?e.id+"-"+round(d):e.id;priorPass=0;recordChanged=false;practice=false
   s.free=!e.depth;control.detach=false;control.nos=false;s.tune=cupPlayer().gear?.motor??2;kit50(s,cupPlayer())
@@ -12164,7 +12212,7 @@ const summitVR=(()=>{
    if(!playing)switchPlay(true)
    tag(control.fast?'Prova a 55 km/h':'Velocità normale')
   }
-  if(code==='KeyR'){albumVR?.cancel();if(cupNow)cupNow.valid=false;if(summitVR.active)summitVR.center();else sim.recover();snap=true;dirty=true}
+  if(code==='KeyR'&&playing)rideVR.returnToTrack()
   if(code==='Home')summit()
   if(code==='KeyP'||code==='Escape')switchPlay(!playing)
   if(['Space','KeyW','ArrowUp','Enter'].includes(code)&&!playing){switchPlay(true);if(!s.time&&s.e===baseRift)control.secret=true;return}
@@ -12373,11 +12421,11 @@ const rideVR=(()=>{
  function returnToTrack(){
   albumVR?.cancel()
   if(cupNow&&!summitVR.active)cupNow.valid=false
-  if(summitVR.active)summitVR.center();else sim.recover()
+  if(summitVR.active)summitVR.center();else sim.recover(true,cupNow?.g)
   s.v=s.boostTime=s.laneBoost=s.slipTime=s.push=0
   control.jump=control.nos=control.suit=control.detach=control.secret=false
   control.trick='';control.select=null
-  releasePedals();turn=angle=lean=released=0;returnTime=.52;snap=true
+  releasePedals();turn=angle=lean=released=0;returnTime=.52;snap=true;dirty=true;control.x=0;control.hold='';if(!xr.isPresenting)keyReturnUntil=performance.now()+360;cabin50?.recovered()
   for(const h of hands)pulse(h,.32,58)
  }
  function poll(t,frameVR,dt){
@@ -12452,7 +12500,7 @@ const rideVR=(()=>{
   if(!playing&&ba&&!A&&!lock&&(!mode||calibrated&&a.held&&b.held)){
    switchPlay(true);vrFrames=0;vrSince=t;released=0;nextInfo=0
    if(!s.time&&s.e===baseRift)control.secret=true
-  }else if(playing&&!lock&&bx&&!X){
+  }else if(playing&&bx&&!X){
    returnToTrack()
   }else if(playing&&!lock&&!bx&&returnTime<=0){
    if(ba&&!A)control.jump=true
@@ -12494,7 +12542,7 @@ const rideVR=(()=>{
   if(physical()&&(!calibrated||!hands.every(h=>h.held)))return ['Grip L + R','Afferra con entrambe le mani']
   return [s.time||summitVR.started?'Pausa':'Pronto',(s.time||summitVR.started?'A riprendi':summitVR.active?'A apri le porte':'A parti')+(vrHz?' · '+vrHz+' fps':'')]
  }
- return {feedback(strength,ms){for(const h of hands)pulse(h,strength,ms)},poll,apply,halt,reset,rumble,prepare,anchor,hands,physical,get angle(){return angle},get scale(){return scale},get calibrated(){return calibrated},get lean(){return lean},get pressure(){return braking},get releaseRequired(){return needNeutral}}
+ return {feedback(strength,ms){for(const h of hands)pulse(h,strength,ms)},returnToTrack,poll,apply,halt,reset,rumble,prepare,anchor,hands,physical,get angle(){return angle},get scale(){return scale},get calibrated(){return calibrated},get lean(){return lean},get pressure(){return braking},get releaseRequired(){return needNeutral}}
 })()
 
 
@@ -13876,6 +13924,7 @@ vrStart.onclick=async()=>{
   control.hold=keys.has('KeyN')?'No Hands':keys.has('KeyU')?'Superman':''
   control.pressure=control.brake?1:0;control.throttle=null
   if(xr.isPresenting)rideVR.apply()
+  else if(performance.now()<keyReturnUntil){control.x=control.throttle=0;control.gas=control.boost=control.wheel=false}
  }
 // Locomotion affects only the bicycle's parent transform. Never move or filter
 // the tracked head camera, including in the wingsuit, or during a trick.
@@ -17604,6 +17653,10 @@ function openClub(){
   }
   return true
  }
+ function needsHelp(){
+  return !summitVR.active&&!!(s.roam||s.fall||s.e?.cento&&!s.air&&Math.abs(s.x)>s.e.ridge.width(s.d)+.12)
+ }
+ function recovered(){if(racePhase==='race')nextSync=0}
  function resume(){
   if(!sceneReady||isBusy||!oldGuard())return
   view='home';kit50(s,pilot())
@@ -17649,6 +17702,9 @@ function openClub(){
   let title='Il rifugio',subtitle='Scegli una miniatura sul tavolo o una gara dal menu.',note=notes,items=[],nav=[],plot=null,atlas=null,insideView=null
   const add=(text,sub,fn,win=false,sel=false)=>items.push({text,sub,fn,win,sel})
   const back=()=>show('home')
+  const rescue=()=>{
+   if(valid&&needsHelp())add('Rientra in pista','Tappa in allenamento',()=>{rideVR.returnToTrack();resume()},true)
+  }
   function paginate(list,rows,fn){
    const count=Math.ceil(list.length/rows);page=cl(page,0,count-1)
    list.slice(page*rows,(page+1)*rows).forEach((a,i)=>fn(a,page*rows+i))
@@ -17705,7 +17761,7 @@ function openClub(){
      if(!sceneReady&&activeRun){
       note='Caricamento interrotto. Il tempo continua.'
       add('Riprova','Carica la tappa',()=>{transition={next:nextNum()};advance()},true)
-     }else add('Riprendi','Il tempo continua',resume,true)
+     }else{add('Riprendi','Il tempo continua',resume,!needsHelp());rescue()}
     }
     else note=onlineMsg||('Tempo '+(my?.[3]?cupSeconds(my[3]):'…')+' · +'+(finished?.coins||0)+' monete')
     add('Classifica',race.rank+'º / '+N,()=>show('standings'))
@@ -17715,7 +17771,7 @@ function openClub(){
    title='Il rifugio';subtitle='Scegli una modalità o un mondo sul tavolo.'
    if(valid){
     title='Pausa';subtitle=stageTitle(nextNum())
-    add(s.time?'Riprendi':startLabel,activeRun.points+' pt · +'+activeRun.coins+' monete',resume,true)
+    add(s.time?'Riprendi':startLabel,activeRun.points+' pt · +'+activeRun.coins+' monete',resume,!needsHelp());rescue()
     add('Ricomincia tappa',stageNum()||'01',()=>{startEdge(indexByNum(nextNum()),!!summitVR.active);resume()})
    }else if(save){
     let t=plan(save.id)
@@ -18634,11 +18690,13 @@ function openClub(){
   return true
  }
  function rideNotice(){
+  if(playing&&needsHelp())return xr.isPresenting?'X  ·  RIENTRA':touch?'RIENTRA':'R  ·  RIENTRA'
+  if(playing&&s.resp>.08)return 'IN PISTA'
   if(s.remoteRace&&race)return onlineMsg?'Connessione…':onlineDistance()
   if(!lastScore||performance.now()-lastScore.at>2640)return ''
   return lastScore.coins?'+'+lastScore.coins+' monete':'Allenamento'
  }
- return {netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
+ return {needsHelp,recovered,netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
   get activeRun(){return activeRun},get data(){return data},get done(){return finished},get busy(){return isBusy},
   get plot(){return houseGroup},get picked(){return picked},get page(){return view},get waiting(){return armed},
   armOff(){armed=false},get needsTransition(){return !!transition}}
