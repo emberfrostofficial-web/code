@@ -13,6 +13,12 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 
 ## Il rifugio e la carriera
 
+Accelera con il grilletto destro o W e frena con il sinistro o S. Quando lasci i comandi conservi la velocità raggiunta. Se freni tenendo premuto il gas, rilascialo e premilo di nuovo per accelerare. Il freno interrompe anche il NOS. Urti e ostacoli possono rallentare il mezzo.
+
+In Officina scegli Bici per passare dalla bici da gara a 70 km/h al Cambio Pro da 85 e al Carbonio da 100. In Moto parti da 82 km/h e sblocchi in ordine 110, 135 e 160 km/h. Le modifiche a freni e assetto valgono su tutti i mezzi. Se il limite comfort è acceso, anche il mezzo potenziato si ferma a 55 km/h.
+
+Nei bivi mantieni la continuità in pianta e in quota. Controlla entrambe le ruote sui raccordi, agli estremi delle assi e ai margini delle passerelle. Distingui sempre i salti voluti dai buchi accidentali fra le mesh.
+
 Prima di partire scegli **Guida assistita** per seguire le curve della strada o **Guida libera** per decidere la direzione con il manubrio. In libera, a manubrio dritto la bici continua in linea retta anche se la pista curva. Se esci riparti da fermo su un tratto sicuro della tappa. Il tempo continua e la prova resta valida. Il rientro manuale con X sul controller sinistro o R sulla tastiera rende la tappa un allenamento. In multiplayer la modalità la sceglie chi apre la stanza.
 
 Le due modalità usano la stessa carreggiata. Lascia spazio per impostare la curva prima dei tornanti, raccorda ponti e sentieri e conserva le luci di passaggio degli interni. Dimensiona la mesh e i limiti di guida con lo stesso profilo. L'inclinazione della bici dipende dai contatti delle ruote con la superficie. In VR mantieni l'orizzonte indipendente dal telaio.

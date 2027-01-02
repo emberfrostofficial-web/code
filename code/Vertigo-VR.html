@@ -327,7 +327,7 @@ body #hud #intro{left:clamp(14px,3vw,62px)!important;width:min(402px,calc(100vw 
  <details id="vhelp"><summary>Comandi Quest Touch</summary>
 <p><b>Calibrazione</b> · Da seduto, guarda avanti. Porta le mani all’altezza del manubrio, larghe come le spalle. Stringi entrambi i Grip laterali e premi A per partire. Y mette in pausa. A riprende. In pausa, rilascia e stringi di nuovo entrambi i Grip per ricalibrare.</p>
  <p><b>Guida</b> · Per girare a destra spingi avanti la mano sinistra, avvicina la destra e inclina il busto a destra. Puoi mollare una mano. Per riagganciarla, stringi il Grip vicino all’impugnatura. Senza mani la bici frena e si mette in pausa. L’inclinazione è stimata dallo spostamento del visore.</p>
- <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Rilascia il destro per rallentare. Raddrizza il manubrio per tenere la tua linea. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. La bici di serie arriva a 55 km/h. Con i mezzi più potenti puoi riattivare il limite in Opzioni.</p>
+ <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Se rilasci il gas mantieni la velocità. Dopo una frenata rilascia e ripremi il gas per accelerare. Raddrizza il manubrio per tenere la tua linea. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. In Officina arrivi a 100 km/h in bici e a 160 in moto. Il limite comfort è facoltativo.</p>
  <p>Premi <b>X a sinistra</b> anche in movimento per rientrare subito. Su tastiera premi <b>R</b>. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
  <p><b>A</b> salta o apre il paracadute. <b>B</b> fa un backflip. B con lo stick destro di lato per il 360°, avanti o indietro per Superman o No Hands. Clic destro per NOS, sinistro per deviazione. B + clic destro per tuta alare, B + clic sinistro per Tailwhip. Con il manubrio, stick destro indietro per impennare o avanti per il turbo mentre acceleri.</p></details>
  <details><summary>Il cartello sul vetro</summary><p>Saluta con una mano libera, o premi B (H su tastiera). Riprendi entrambi i Grip, rilascia il gas e accelera di nuovo. Sterza per le stelle. X per tornare sul ponte.</p></details>
@@ -358,7 +358,7 @@ body #hud #intro{left:clamp(14px,3vw,62px)!important;width:min(402px,calc(100vw 
 <dialog id="guide"><h2>Vertigo Prisma VR</h2>
 <p><b>Calibrazione</b> · Da seduto, guarda avanti. Porta le mani all’altezza del manubrio, larghe come le spalle. Stringi entrambi i Grip laterali e premi A per partire. Y mette in pausa. A riprende. In pausa, rilascia e stringi di nuovo entrambi i Grip per ricalibrare.</p>
  <p><b>Guida</b> · Per girare a destra spingi avanti la mano sinistra, avvicina la destra e inclina il busto a destra. Puoi mollare una mano. Per riagganciarla, stringi il Grip vicino all’impugnatura. Senza mani la bici frena e si mette in pausa. L’inclinazione è stimata dallo spostamento del visore.</p>
- <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Rilascia il destro per rallentare. Raddrizza il manubrio per tenere la tua linea. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. La bici di serie arriva a 55 km/h. Con i mezzi più potenti puoi riattivare il limite in Opzioni.</p>
+ <p><b>Grilletto destro</b> per accelerare, <b>sinistro</b> per frenare. Premi poco per dosare la velocità. Se rilasci il gas mantieni la velocità. Dopo una frenata rilascia e ripremi il gas per accelerare. Raddrizza il manubrio per tenere la tua linea. Il freno ha la precedenza. La barra sul ciclocomputer diventa verde quando acceleri e arancione quando freni. In Officina arrivi a 100 km/h in bici e a 160 in moto. Il limite comfort è facoltativo.</p>
  <p>Premi <b>X a sinistra</b> anche in movimento per rientrare subito. Su tastiera premi <b>R</b>. Rilascia il gas prima di ripartire. Il rientro manuale esclude il tempo della tappa dalla classifica. Per uscire, tira indietro lo stick sinistro e premilo. In modalità stick puoi anche dosare accelerazione e freno con lo stick destro avanti e indietro.</p>
  <p><b>A</b> salta o apre il paracadute. <b>B</b> fa un backflip. B con lo stick destro di lato per il 360°, avanti o indietro per Superman o No Hands. Clic destro per NOS, sinistro per deviazione. B + clic destro per tuta alare, B + clic sinistro per Tailwhip. Con il manubrio, stick destro indietro per impennare o avanti per il turbo mentre acceleri.</p><p>Se il visore perde i controller o apri il menu di sistema, la gara va in pausa. Esci dalla modalità immersiva per cambiare tappa o risoluzione. La qualità Leggera riduce la risoluzione e la distanza dei dettagli.</p><p><b>Su schermo</b> · W e S per pedalare e frenare, A e D per sterzare. Spazio per saltare. Maiusc per lo scatto e Z per il NOS. V per uscire, R per rientrare, P per la pausa, B per la prova a 55 km/h senza record.</p>
 <details><summary>Rilievo, materiali e crediti</summary>
@@ -653,7 +653,26 @@ function elevated(T,course){
    const y=fall.y;fall.y=0
    p.y+=y*fall.dot(lateral)/max(.001,fall.lengthSq())*(1-sat((min(d,e.length-d)-7)/10))
   }
-  return p.add(lateral)
+  p.add(lateral)
+  const base=e.join50||((e.cut||e.fault)&&e.parent)
+  const rim=min(d,e.length-d)
+  if(base&&rim<42){
+   let u=clampStation(d<e.length*.5?(e.at||0)+d:(e.out??base.length)+d-e.length)
+   function clampStation(k){return min(base.length,max(0,k))}
+   for(let i=0;i<4;i++){
+    const a=point(base,u),b=vector(base,u),den=max(.06,b.x*b.x+b.z*b.z)
+    const gap=((p.x-a.x)*b.x+(p.z-a.z)*b.z)/den
+    if(abs(gap)<.01||i===3||gap<0&&u===0||gap>0&&u===base.length){
+     const xz=abs(((p.z-a.z)*b.x-(p.x-a.x)*b.z)/Math.sqrt(den))
+     const weight=vrSmooth((width(base,u)+3.6-xz)/3.4)*vrSmooth((42-rim)/8)
+     const dy=a.y+max(-3,min(3,gap))*b.y+h-p.y
+     p.y+=dy*weight*vrSmooth((7.5-abs(dy))/4.3)
+     break
+    }
+    u=clampStation(u+gap)
+   }
+  }
+  return p
  }
  function add(from,to,branch){
   let count=to-from,n=sector(round((from+to)/2)),orig=branch?.origin==='GLB'
@@ -856,7 +875,7 @@ const zones=[
 'M690 859 Q721 778 811 740 L972 693 Q1006 738 934 827 Q851 935 748 963 Q664 988 588 1010',[869,722]],
 ['Canyon della morte','Arenaria rossa','Una conca a U trasforma la velocità in 32 m di risalita verso l’arco rosso.',
 'Una cengia corre sopra il torrente. Dopo il ponte ferroviario parte il rettilineo più veloce, con una conca profonda e una risalita che termina davanti all’arco. Dall’altra parte appare il lago.',
-'Limite VR di 55 km/h anche nella conca. Si sale dal km 10,43 al 10,64. Una spinta assistita evita di fermarsi in salita.','Un tratto rettilineo precede la conca. L’uscita non richiede sterzate in volo. Il bivio è a monte della discesa.',
+'Usa il freno prima della conca. Si sale dal km 10,43 al 10,64. Mantieni lo slancio per la risalita.','Un tratto rettilineo precede la conca. L’uscita non richiede sterzate in volo. Il bivio è a monte della discesa.',
 [9700,10130],[9960],[9840,10640,10860],[10190,10760,'Cengia alta','Aggira la conca su una balconata con pendenza costante e rientra dopo l’arco.'],[[9700,950],[9960,865],[10130,800],[10430,605],[10640,637],[10860,590],[11100,550]],
 'M588 1010 Q486 1032 394 999 Q281 957 221 985 Q350 1002 237 1040 Q62 1071 117 1110 Q164 1126 82 1150 Q40 1180 112 1238 C177 1284 45 1442 216 1359',[205,1050]],
 ['Volo finale','Legno e pontili','Ottanta metri in volo sopra il lago o passerella sul bordo. Arrivo in piazza.',
@@ -1107,14 +1126,20 @@ function park(T,net){
  const smooth=t=>(t=min(1,max(0,t)),t*t*(3-2*t))
  const band=(l,d)=>{
   if(!l)return 0
-  if(l.bypass)return l.k*8.6*smooth((d-l.a)/27)*(1-smooth((d-l.b+27)/27))
+  if(l.bypass)return l.k*9.16*smooth((d-l.a)/27)*(1-smooth((d-l.b+27)/27))
   if(l.lower)return l.k*8.15*smooth((d-l.a-36)/min(28,(l.b-l.a-55)*.66))*(1-smooth((d-l.b+21)/21))
   let k=(d-l.a)/(l.b-l.a)
   let span=l.e.weak,merge=l.a+.69*(l.b-l.a)
   if(span&&l.b>span.b&&merge<span.b)merge=min(l.b-17,span.b)
+  if(!l.e.depth&&!l.planning){
+   const w=width(l.e,d),take=max(1.5,w-.76)
+   const f=smooth((d-l.a-1)/min(35,(l.b-l.a)*.43))
+   const separate=w+3.42
+   return l.k*(take+(separate-take)*f)*(1-smooth((d-merge)/(l.b-merge)))
+  }
   return l.k*(6.55+2.8*sin(PI*smooth((k-.32)/.5)))*(1-smooth((d-merge)/(l.b-merge)))
  }
- const relief=(l,d)=>l?l.bypass?1.54*smooth((d-l.a)/30)*(1-smooth((d-l.b+30)/30)):l.lower?-l.drop*(1-smooth((d-l.a-36)/max(1,l.b-l.a-54))):-.52*(1-smooth(((d-l.a)/(l.b-l.a)-.69)/.31)):0
+ const relief=(l,d)=>l?l.bypass?1.14*smooth((d-l.a-14)/15)*smooth((l.b-d-14)/15):l.lower?-l.drop*(1-smooth((d-l.a-36)/max(1,l.b-l.a-54))):-(l.e.depth?.52:.32*smooth((d-l.a)/29))*(1-smooth(((d-l.a)/(l.b-l.a)-.69)/.31)):0
  const open=(l,d)=>d>=l.a&&d<=l.b
  const valid=(e,d)=>d>=0&&d<=e.length&&!e.weak?.gone(d)&&!e.ramps.some(j=>d>j.d&&d<j.d+j.gap)
  const aim=(e,d,x=0,l=null)=>sideAt(e,d,x,relief(l,d))
@@ -1156,7 +1181,7 @@ function park(T,net){
    if(b-a<84&&e.id!==0)continue
    let pick=null,best=-Infinity
    for(let k of [(e.id+n)%2?-1:1,(e.id+n)%2?1:-1]){
-    let l={a,b,k,e,lip:j.d,half:2.06},cost=0
+    let l={a,b,k,e,planning:true,lip:j.d,half:e.depth?2.06:2.76},cost=0
     if(e.branch&&k!==e.branch)cost+=50
     for(let d=a;d<b;d+=3){
      let p=aim(e,d,band(l,d),l)
@@ -1167,7 +1192,7 @@ function park(T,net){
     if(score>best){pick=l;best=score}
    }
    if(best<-100)continue
-   j.line=pick;e.lines.push(pick);lines.push(pick)
+   pick.planning=false;   j.line=pick;e.lines.push(pick);lines.push(pick)
   }
  }
  function contact(e,d,x,y,oldY,allowOther=true){
@@ -1218,7 +1243,7 @@ function underpasses(net){
  const {max,min}=Math
  for(let e of net.all()){
   if(e.weak?.chain){
-   const w=e.weak,l={bypass:true,e,a:w.a-32,b:Math.min(e.length-1,w.b+32),k:e.id%2===0?1:-1,half:2.26,lip:w.a-32}
+   const w=e.weak,l={bypass:true,e,a:w.a-32,b:Math.min(e.length-1,w.b+32),k:e.id%2===0?1:-1,half:2.78,lip:w.a-32}
    w.detour=l;e.lines.push(l);net.park.lines.push(l)
   }
   if(!e.weak||e.length-e.weak.a<100)continue
@@ -2246,38 +2271,104 @@ function exposed(e,d,x){
 const joinDeck=new Map()
 for(const e of net.edges)if(!e.main&&!e.depth&&!e.special){
  const parent=net.edges.find(p=>p.main&&p.from===e.from&&p.to===e.to)
- if(parent)joinDeck.set(e,{...e,parent,at:0,out:parent.length,source:e})
+ if(parent)e.join50=parent;if(parent)joinDeck.set(e,{...e,parent,at:0,out:parent.length,source:e})
 }
+// The parent and spur rarely cover the same distance at a bend. Intersect
+// each rim with the parent in XZ, instead of subtracting their arc lengths.
 function forkRow(e,d,row){
- const gap=min(d,e.length-d),parent=e.parent
- if(gap>42)return e.sign<0?[row,null]:[null,row]
- const s=d<e.length*.5?e.at+d:e.out+d-e.length,p=point(parent,s),r=sideAt(parent,s,1).sub(p)
- const w=half(parent,s),q=half(e.source||e,d),l=row[0].clone().sub(p).dot(r),h=row[1].clone().sub(p).dot(r)
- const dx=h-l
- if(e.source&&abs((row[0].y+row[1].y)*.5-p.y)>.45)return [row,null]
- if(dx<.1)return l<0?[row,null]:[null,row]
- function sample(u){
-  const pt=row[0].clone().lerp(row[1],u),x=l+dx*u
-  const into=cl((w+.51-abs(x))/.56)
-  if(into>0){
-    const t=vector(parent,s,1),ds=((pt.x-p.x)*t.x+(pt.z-p.z)*t.z)/max(.15,t.x*t.x+t.z*t.z)
-    const lip=sideAt(parent,cl(s+ds,0,parent.length),x)
-    pt.y=mix(pt.y,min(pt.y,lip.y-.117),into)
+ const parent=e.parent,r=e.source||e
+ const seed=d<e.length*.5?e.at+d:e.out+d-e.length,q=half(r,d)
+ function measure(p){
+  let t=cl(seed,0,parent.length)
+  for(let i=0;i<5;i++){
+   const a=point(parent,t),v=vector(parent,t),den=max(.06,v.x*v.x+v.z*v.z)
+   const gap=((p.x-a.x)*v.x+(p.z-a.z)*v.z)/den
+   const x=((p.z-a.z)*v.x-(p.x-a.x)*v.z)/Math.sqrt(den)
+   if(abs(gap)<.009||i===4||t===0&&gap<0||t===parent.length&&gap>0)
+    return {x,w:half(parent,t),y:a.y,t,gap}
+   t=cl(t+gap,0,parent.length)
   }
+ }
+ const a=measure(row[0]),b=measure(row[1])
+ const full=()=>a.x+b.x<0?[row,null]:[null,row]
+ if(a.x>=b.x||max(abs(row[0].y-a.y),abs(row[1].y-b.y))>1.16||parent.ramps.some(j=>j.gap&&a.t>j.d&&a.t<j.d+j.gap))return full()
+ function sample(u){
+  const pt=sideAt(r,d,q*(2*u-1)),t=measure(pt);pt.rim=u
+  const into=cl((t.w+.38-abs(t.x))/.49)
+  if(into>0&&abs(pt.y-t.y)<.68)pt.y=mix(pt.y,t.y-.092,into)
   pt.smooth=row[0].smooth
   roadUV.set(pt,[d+e.from,q*(1-2*u)])
   return pt
  }
- const lipWidth=e.source?.15:.06
- const left=cl((-w+lipWidth-l)/dx),right=cl((w-lipWidth-l)/dx)
- return [[sample(0),sample(left)],[sample(right),sample(1)]]
+ function split(k){
+  const side=m=>k*m.x-m.w+.24
+  if(k===-1?side(a)<=0:side(a)>=0)return 0
+  if(k===-1?side(b)>=0:side(b)<=0)return 1
+  let lo=0,hi=1
+  for(let i=0;i<7;i++){
+   let mid=(lo+hi)*.5
+   if(side(measure(row[0].clone().lerp(row[1],mid)))*k>0)hi=mid;else lo=mid
+  }
+  return (lo+hi)*.5
+ }
+ const l=split(-1),h=split(1)
+ return [[sample(0),sample(l)],[sample(h),sample(1)]]
 }
+// Interpolate height on the actual curved surface across the ribbon. A
+// single wide quad bridges over hollows where the outer tyre is on a spur.
+function forkStrip(e,t,d,A,B,co){
+ function trace(pair,u,q){
+  const k=mix(pair[0].rim??0,pair[1].rim??1,u)
+  const x=half(e,q)*(k*2-1),p=sideAt(e,q,x)
+  p.smooth=pair[0].smooth;roadUV.set(p,[q+e.from,-x])
+  return p
+ }
+ let a=A[0],b=B[0]
+ const pieces=min(t,e.length-d)<42?6:1
+ for(let j=1;j<=pieces;j++){
+  const c=j===pieces?A[1]:trace(A,j/pieces,t)
+  const f=j===pieces?B[1]:trace(B,j/pieces,d)
+  quad(a,c,f,b,co);a=c;b=f
+ }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function laneRow(e,d){
  const w=half(e,d),front=vector(e,d,3),left=sideAt(e,d,-1).sub(point(e,d))
  const face=front.clone().cross(left).normalize()
  let ends=[]
  for(let k of [-1,1]){
   const q=sideAt(e,d,k*w);q.smooth=face
+   if(e.main&&!e.special&&!e.depth&&(d===0||d===e.length)){
+    const end=d?e.end:e.start
+    const a=end.in.find(f=>f.main),b=end.out.find(f=>f.main)
+    if(a&&b){
+     const u=vector(a,a.length,2).add(vector(b,0,2))
+     q.copy(point(e,d)).addScaledVector(V(-u.z,0,u.x).normalize(),k*w)
+    }
+   }
   roadUV.set(q,[d+e.from,-k*w])
   ends.push(q)
  }
@@ -2287,7 +2378,10 @@ for(const e of net.all()){
  let A=(d,x=0,h=0)=>sideAt(e,d,x,h),color=e.cut||e.fault?e.color:signal[e.type]
  const limits=new Set([0,e.length])
  if(e.weak){limits.add(e.weak.a);limits.add(e.weak.b)}
- for(let i=1.5;i<e.length-1;i+=1.5){
+ if(!e.main||e.start.out.length>1||e.end.in.length>1){
+   for(let j=.5;j<37&&j<e.length*.5;j+=.5){limits.add(j);limits.add(e.length-j)}
+  }
+  for(let i=1.5;i<e.length-1;i+=1.5){
   limits.add(i)
   // Place an extra section only on concave turns and abrupt grade changes.
   if(vector(e,i-1.5,2).dot(vector(e,i,2))<.9984)limits.add(i-.75)
@@ -2307,22 +2401,22 @@ for(const e of net.all()){
   layer='Pista principale'
   const co=deck?0xd09354:trailSoil(e)
   const branch=joinDeck.get(e)||e
-  if(branch.parent&&min(t,e.length-d)<34){
+  if(branch.parent&&min(t,e.length-d)<43){
    const start=forkRow(branch,t,prevFork),end=forkRow(branch,d,cur)
-   if(!start[0]||!start[1]||!end[0]||!end[1])quad(a,b,f,c,co)
+   if(!start[0]||!start[1]||!end[0]||!end[1])forkStrip(e,t,d,[a,b],[c,f],co)
    else for(let j=0;j<2;j++){
     const A=start[j],B=end[j]
-    if(A[0].distanceToSquared(A[1])+B[0].distanceToSquared(B[1])>1e-8)quad(A[0],A[1],B[1],B[0],co)
+    if(A[0].distanceToSquared(A[1])+B[0].distanceToSquared(B[1])>1e-8)forkStrip(e,t,d,A,B,co)
    }
   }else quad(a,b,f,c,co)
-  const junction=branch.parent&&min(t,e.length-d)<16
+  const junction=branch.parent&&min(t,e.length-d)<34
   if(junction&&deck)continue
   if(deck){
    layer='Portali'
    quad(lift(a,-.31),lift(c,-.31),lift(f,-.31),lift(b,-.31),post)
    for(let [p,q,k] of [[a,c,-1],[b,f,1]]){
     quad(p.clone(),q.clone(),lift(q,-.31),lift(p,-.31),post)
-    if(m>17&&m<e.length-17){
+    if(m>17&&m<e.length-17&&!e.lines.some(l=>l.k===k&&m>l.a-2&&m<l.b+4)){
      let x=k*(w-.066)
      beam(A(t,x,.041),A(d,x,.041),.095,.058,i%7<2?color:0x80563b,1.46)
     }
@@ -2345,7 +2439,7 @@ for(const e of net.all()){
     quad(u,v,rim(q,d,k,2),rim(p,t,k,2),rock)
     if((i%8===2||i%8===3)&&m>12&&m<e.length-12&&exposed(e,m,k*w)){
      layer='Portali'
-     beam(A(t,k*(half(e,t)-.068),.035),A(d,k*(w-.068),.035),.092,.043,color,1.28)
+     if(!e.lines.some(l=>l.k===k&&m>l.a-2&&m<l.b+4))beam(A(t,k*(half(e,t)-.068),.035),A(d,k*(w-.068),.035),.092,.043,color,1.28)
      layer=e.n===8?'Canyon':'Massi'
     }
    }
@@ -2388,11 +2482,11 @@ for(const e of net.all()){
     let p=A(j+q,x,lip(q))
     roadUV.set(p,[j+q,x]);return p
    }
-   let w=Math.max(1.46,half(e,j+t)-.12),a=lipPt(-w,t),b=lipPt(w,t),c=lipPt(-w,t+.5),f=lipPt(w,t+.5)
+   let w=Math.max(1.46,half(e,j+t)-.12),a=lipPt(-w,t),b=lipPt(w,t),wn=Math.max(1.46,half(e,j+t+.5)-.12),c=lipPt(-wn,t+.5),f=lipPt(wn,t+.5)
    quad(a,b,f,c,0xb37340)
    for(let k of [-1,1]){
     let x=k*w
-    beam(A(j+t,x,lip(t)),A(j+t+.5,x,lip(t+.5)),.13,.14,i%5?red:cream,1.55)
+    beam(A(j+t,x,lip(t)),A(j+t+.5,k*wn,lip(t+.5)),.13,.14,i%5?red:cream,1.55)
     if(i%5===1)beam(A(j+t,x,-.24),A(j+t,x,lip(t)),.15,.16,post)
    }
   }
@@ -3493,8 +3587,21 @@ const STORE50=[
  ['ice','Ruote di ghiaccio','Più tenuta e frenata sul ghiaccio',360],
  ['fire','Ruote di fuoco','Accelerazione più rapida e NOS da 4 s',670]
 ]
+// The four garage slots keep their original identifiers. Parts are fitted
+// to the corresponding frame, and are retained when riding another bike.
+const POWER50={
+ rally:[['Cambio Pro',85,1050],['Carbonio',100,1840]],
+ moto:[['Enduro 450',110,1800],['Rally 700',135,2700],['Supermoto',160,3900]],
+ brake:[['Freni a disco',20,490],['Dischi racing',40,1050]],
+ corner:[['Forcella sport',12,540],['Assetto racing',25,1200]]
+}
+function perf50(w,type){return POWER50[type]?.[w.tuning?.[type]||0]}
+function kmh50(w,id=w.vehicle){
+ return POWER50[id]?.[(w.tuning?.[id]||0)-1]?.[1]||({serie:55,sport:62,rally:70,moto:82}[id]||55)
+}
 function wallet50(p){
  const a=p.expedition??={balance:0,carry:0,rides:0,points:0,unlocked:{serie:true,plain:true},vehicle:'serie',wheels:'plain',lots:{},best:{},saved:null,cap:false}
+ a.tuning??={rally:0,moto:0,brake:0,corner:0}
  return a
 }
 function credit50(w,points){
@@ -3513,6 +3620,16 @@ function spend50(w,type,i){
   w.balance-=price;w.lots[i]=level+1
   return true
  }
+ if(Object.hasOwn(POWER50,type)){
+  const item=perf50(w,type)
+  if(!item||!w.tuning||i!==(w.tuning[type]||0)||item[2]>w.balance)return false
+  if(type==='rally'||type==='moto'){
+   if(!w.unlocked[type])return false
+   w.vehicle=type
+  }
+  w.balance-=item[2];w.tuning[type]=i+1
+  return true
+ }
  if(type!=='part'||i>=STORE50.length)return false
  let [id,,,cost]=STORE50[i]
  if(!w.unlocked[id]){
@@ -3524,31 +3641,53 @@ function spend50(w,type,i){
 function kit50(s,p){
  let w=wallet50(p)
  s.kit=w.vehicle;s.wheels=w.wheels;s.capRide=w.cap
- s.topKmh=w.cap?55:({serie:55,sport:62,rally:70,moto:82}[w.vehicle]||55)
+ s.topKmh=w.cap?55:kmh50(w)
+ s.power50=({serie:1,sport:1.16,rally:1.32,moto:1.68}[s.kit]||1)+(w.tuning[s.kit]||0)*.155
+ s.brakes50=1+(.2*(w.tuning.brake||0))
+ s.corner50=1+([0,.12,.25][w.tuning.corner]||0)
 }
 function top50(s){return (s.topKmh||55)/3.6}
 function model50(n){return TOUR50.slice(1,11).findIndex(c=>c.ids.includes(n))}
 
-
+// A pedal changes speed only while pressed. The speed at brake release
+// belongs to the rider. Nothing here chases a previous throttle target.
 function pedalSpeedVR(s,i,v,dt,slope,offRoad){
- const p=Math.min(1,Math.max(0,i.throttle))
+ const p=Math.min(1,Math.max(0,i.throttle||0))
  const b=Math.min(1,Math.max(0,i.pressure||0))
- const rolling=.8+.054*v
  if(b>0){
   const grip=Math.max(.56,Math.min(1,s.grip??1))
-  const decel=rolling+(4*b+8*b*b)*grip
-  return Math.max(0,v-dt*decel)
+  const force=(3.8*b+10.2*b*b)*(s.brakes50||1)*(s.kit==='moto'?1.34:1)
+  return Math.max(0,v-dt*force*grip)
  }
  const nitro=s.nosTime>0
- if(p===0&&!nitro)return Math.max(0,v-dt*rolling)
+ if(p===0&&!nitro)return v
  const limit=bikeLimit(s)
- const target=nitro?limit:limit*p*(.68+.32*p)
+ if(v>=limit)return limit
  const grade=Math.min(.55,Math.max(-.55,slope||0))
- const extra=(s.boosting?2.45:0)+(s.lane?1:0)+(s.draft||0)*.75
- const thrust=nitro?6.6:(s.kit==='moto'?1.68:s.kit==='rally'?1.32:s.kit==='sport'?1.16:1)*(s.wheels==='fire'?1.19:1)*(1.1+2.35*p+extra*p*.59)*(1-.32*grade)*(offRoad?.84:1)
- if(v>target)return Math.max(target,v-dt*(rolling+Math.min(1.7,(v-target)*.25)))
- return Math.min(target,v+dt*thrust)
+ const boost=(s.boosting?1.38:0)+(s.lane?.51:0)+(s.draft||0)*.44
+ const torque=(s.power50||1)*(s.wheels==='fire'?1.19:1)
+ const thrust=nitro?Math.max(7.5,torque*5):(3.85*torque*(.48+.52*p)+boost)*p*(1-.32*grade)*(offRoad?.84:1)
+ return Math.min(limit,v+dt*thrust)
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const bikeSpeeds=[44,50,55],MAX_RIDE_VR=55/3.6
 function resetMotor(s){
@@ -3650,12 +3789,12 @@ function ride(T,W,robot=null){
   const entering=s.guideEdge!==e
   if(entering){s.guideEdge=e;s.roadSpeed=0}
   const traction=cl(s.grip??1,.5,1)
-  const yawLimit=min(1.48,(13.4+3.1*traction)/max(1,v))
+  const yawLimit=min(1.48,(13.4+3.1*traction+max(0,v-15)*.64)*(s.corner50||1)/max(1,v))
   const maxLock=Math.atan(1.17*yawLimit/max(1,v))
   const demand=cl(steer,-1,1)*min(.55,maxLock)
   const lock=s.directLock||0
   s.directLock=lock+cl(demand-lock,-dt*2.35,dt*2.35)
-  const rate=s.air?steer*.38:cl(v*Math.tan(s.directLock)/1.17,-yawLimit,yawLimit)*(.78+.22*traction)
+  const rate=s.air?steer*min(1.24,yawLimit*.98):cl(v*Math.tan(s.directLock)/1.17,-yawLimit,yawLimit)*(.78+.22*traction)
   const bearing=s.yaw-.5*dt*rate
   s.yaw-=dt*rate;s.turnRate=rate
   const p=sideAt(e,d,s.x),forward=dir(e,d)
@@ -3664,6 +3803,7 @@ function ride(T,W,robot=null){
   const grade=forward.y/Math.sqrt(max(.035,1-forward.y*forward.y))
   const travel=dt*v/Math.hypot(1,grade*cos(rel))
   const tx=p.x-travel*sin(bearing),tz=p.z-travel*cos(bearing)
+  s.tx=tx;s.tz=tz
   let u=d+cl(dt*v*cos(rel),0,e.length-d),lat=s.x
   // Solve the horizontal plane equation of the cross-section, including
   // the change in arc length at the inside and outside of a corner.
@@ -3708,6 +3848,63 @@ function ride(T,W,robot=null){
   const q={e,d,x,vx:0,push:0,veniceSide:Math.sign(x)}
   centoClamp(q)
   return Math.abs(x-q.x)>.045
+ }
+ // Project the same world tyre position onto the connected ribbons only.
+ // Never move it sideways, rotate the handlebars or link a road overhead.
+ function tryJunction(e,d){
+  if(e.special||e.cento||e.depth||s.lane||s.air)return
+  const fork=e.cutEntry,siblings=e.start.out,entry=d<45,exit=e.length-d<45
+  const near=fork&&(d>=fork.at&&d-fork.at<46||d<=fork.out&&fork.out-d<46)
+  if(!near&&!((entry||exit)&&(e.parent||siblings.length>1)))return
+  const p=sideAt(e,d,s.x),outside=abs(s.x)>width(e,d)-.12
+  const score=(r,t,x)=>abs(x)+abs(angle(s.yaw,yaw(dir(r,t))))*3.1
+  let best=outside?Infinity:score(e,d,s.x)-.44,chosen
+  function visit(f,t){
+   if(!f||f===e||f.special||f.depth)return
+   let x,gap
+   for(let j=0;j<5;j++){
+    const c=point(f,t),v=dir(f,t),q=Math.hypot(v.x,v.z)||1
+    const a=p.x-c.x,b=p.z-c.z
+    x=(b*v.x-a*v.z)/q
+    gap=(a*v.x+b*v.z)/q
+    if(abs(gap)<.003)break
+    t=cl(t+gap/max(.25,q),0,f.length)
+   }
+   if(abs(gap)>.12||abs(x)>width(f,t)-.03||!park.valid(f,t)||cos(s.yaw-yaw(dir(f,t)))<.08)return
+   const dy=abs(sideAt(f,t,x).y-p.y)
+   if(dy>(outside?1.18:.78)||park.ramp(f,t)>.1)return
+   const cost=score(f,t,x)+dy*.42
+   if(cost<best){best=cost;chosen={f,t,x}}
+  }
+  if(near)visit(fork,d-fork.at<46?d-fork.at:fork.length+d-fork.out)
+  if(entry||exit){
+   if(e.parent)visit(e.parent,entry?e.at+d:e.out+d-e.length)
+   else for(const f of siblings)visit(f,entry?d:f.length+d-e.length)
+  }
+  if(!chosen)return false
+  const {f,t,x}=chosen
+  set(f,t);s.x=x;s.vx=0;s.pathChoice=0;s.lastDeck=null;s.wheelSteer=angle(s.yaw,yaw(dir(f,t)))
+  if(f.fault){s.faultTravel=true;f.opened=true}
+  if(f.cut||f.fault)say(f.name,1.05)
+  return true
+ }
+ // Resolve lane overlap for the entire length of the merge. A spur is
+ // reachable on either side of the paint, including from the main road.
+ function wheelLane(e,d,x,current){
+  if(!e.lines.length||current?.lower&&park.relief(current,d)<-.6)return current
+  let cost=abs(x)<=width(e,d)-.06&&park.valid(e,d)?abs(x):Infinity
+  let best=null
+  for(const l of e.lines){
+   if(!park.open(l,d)||l.lower&&l!==current)continue
+   const dist=abs(x-park.band(l,d))
+   if(dist>l.half-.04)continue
+   const level=abs(park.relief(l,d))
+   if(l===current&&level>.62)return l
+   if(l!==current&&level>.68)continue
+   const next=dist+(l===current?-.38:.34)
+   if(next<cost){best=l;cost=next}
+  }
+  return cost===Infinity?current:best
  }
 
  function respawn(e=edges[0],d=0){
@@ -3808,7 +4005,7 @@ function ride(T,W,robot=null){
   else s.v=max(s.vrPedals?0:4,s.v*.38)
  }
  function takeoff(j,i){
-  let v=s.v,giant=j?.gap>40,t0=j?(giant?max(2.42,(j.gap+6)/v):max(1.38,(j.gap+4)/v)):1.04
+  let v=Math.max(.35,s.v),giant=j?.gap>40,t0=j?(giant?max(2.42,(j.gap+6)/v):max(1.38,(j.gap+4)/v)):1.04
   if(j?.line&&j.line.b-j.d<80)t0=min(t0,34/v)
   let height=j?giant?11:min(5.55,2.4+v*.083):s.clearRock?2.16:1.57
   if(!j&&s.e.cento===29&&s.d>158&&s.d<295){height=1.03;t0=.77}
@@ -3831,7 +4028,7 @@ function ride(T,W,robot=null){
   if(j?.lift){height=10;t0=(j.gap+9)/v}
   if(j?.trip){height=j.orbit?11.8:j.blast?15:j.pool?8.7:4.6;t0=(j.gap+(j.orbit?12:8))/v}
   if(j?.pool&&s.ducks===3){height=14.5;t0=69/v}
-  if(v>35&&!j?.cliff&&!j?.lift&&!j?.trip)t0*=35/v
+  if(v>35&&!j?.cliff&&!j?.lift&&!j?.trip)t0=max(((j?.gap||0)+5)/v,t0*35/v)
   let g=8*height/(t0*t0),vy=(base-rise)/t0+g*t0*.5
   s.air={d:s.d,t:0,T:t0,g,vy,h0:rise,h:rise,start:s.lane,line:j?.line||null,auto:!!j,giant,
    target:null,pace:v>35?v:0,actions:[],origin:s.e,dist:0,press:0}
@@ -4000,6 +4197,7 @@ function ride(T,W,robot=null){
  }
  function step(dt,i){
   if(s.directRide&&s.returnHold>0){s.returnHold=max(0,s.returnHold-dt);s.time+=dt;s.resp=max(0,s.resp-dt);s.v=0;i.jump=i.nos=i.detach=false;i.trick='';return}
+  if(!robot&&i.throttle==null)i={...i,throttle:i.gas||i.fast?1:0,pressure:i.brake?1:0}
   s.vrPedals=i.throttle!=null; if(!robot)stepNos(s,i,dt,say)
   mechanics(dt,i)
   let e=s.e,d=s.d,steer=cl(i.x||0,-1,1),v=s.v
@@ -4038,13 +4236,13 @@ function ride(T,W,robot=null){
   }
   if(entry&&d<=entry.at&&!s.air&&!s.lane){
    const ahead=entry.at-d
-   if((i.secret&&ahead<=70)||(!robot&&s.free&&ahead<29&&steer*entry.sign>.5))s.pathChoice=1
+   if((i.secret&&ahead<=70)||(!robot&&!s.directRide&&s.free&&ahead<29&&steer*entry.sign>.5))s.pathChoice=1
    if(!robot&&steer*entry.sign<-.5)s.pathChoice=0
    if(s.pathChoice&&!s.directRide){steer=0;s.offGrace=.2}
   }
   if(!s.directRide&&s.cutLock>0&&(e.cut||e.fault)&&steer*e.sign>0)steer=0
   const escape=e.weak?.detour
-  if(escape&&!s.arm&&!s.lane&&!s.air&&d<=escape.a&&d>=escape.a-78&&(i.secret||!robot&&steer*escape.k>.53&&d>escape.a-17))s.divert=e
+  if(escape&&!s.arm&&!s.lane&&!s.air&&d<=escape.a&&d>=escape.a-78&&(i.secret||!robot&&!s.directRide&&steer*escape.k>.53&&d>escape.a-17))s.divert=e
   i.secret=false
   if((e.id!==8||i.select!=null)&&(remaining<96||i.select!=null)&&s.opts.length>1&&!s.air&&!s.lane){
    if(i.select!=null&&i.select>=0&&i.select<s.opts.length)s.choice=i.select
@@ -4091,7 +4289,7 @@ function ride(T,W,robot=null){
    air.T=.415;air.g=10.4;air.vy=air.g*air.T*.5;air.auto=true
   }
   d=s.d=d+advance
-  if(escape&&s.divert===e&&old<=escape.a&&d>=escape.a&&!s.lane&&!s.air){
+  if(!s.directRide&&escape&&s.divert===e&&old<=escape.a&&d>=escape.a&&!s.lane&&!s.air){
    s.lane=escape;s.divert=null;s.offGrace=.78
   }
   const passage=e.passage
@@ -4178,6 +4376,16 @@ function ride(T,W,robot=null){
     s.vx+=dt*cl((target-s.x)*102-18*s.vx,-55,55)
    }
    s.x+=(s.vx+s.push)*dt;s.push*=exp(-dt*5.6)
+   if(!robot&&!s.air&&!s.lane&&tryJunction(e,d)){
+    e=s.e;d=s.d;old=d;center=0;w=width(e,d)
+   }
+   if(!robot&&e.lines.length&&!s.air){
+    const sel=wheelLane(e,d,s.x,l)
+    if(sel!==l){
+     if(l?.bypass&&d>l.b-25){earn('Ponte evitato',160,.24);s.laneBoost=2.2}
+     l=s.lane=sel;center=park.band(l,d);w=l?l.half:width(e,d)
+    }
+   }
    if(e.cento&&s.directRide&&outsideFork(e,d,s.x)){missedDeck();return}
    if(e.cento&&!s.directRide)centoClamp(s,steer)
    if(!robot&&!s.directRide&&!s.free&&!e.cento&&!e.special&&!l&&abs(s.x)>w-.18){s.x=sign(s.x)*(w-.18);s.vx=s.push=0}
@@ -6284,7 +6492,7 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
    }
    const weak=e.weak&&d>=e.weak.a&&d<=e.weak.b
    if(!weak&&abs(dy)<.44){
-    const edge=limit-abs(band)-(vrPanel(e,d) ? .003 : .041)
+    const edge=limit-abs(band)-.176
     const u=cl((.44-abs(dy))/.31,0,1)
     const inner=-w+(cl(edge,-w,w)+w)*u
     if(l.k>0)lo=inner;else hi=-inner
@@ -6294,7 +6502,7 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
   const P=(d,x,y)=>{
    const band=net.park.band(l,d),dy=net.park.relief(l,d),width=net.width(e,d)
    const seam=cl((width+.22-abs(band+x))/.26,0,1)*cl((.23-abs(dy))/.12,0,1)
-   return net.sideAt(e,d,band+x,dy+y-seam*.229)
+   return net.sideAt(e,d,band+x,dy+y-seam*.133)
   }
   function quad(a,b,c,d,k,meters=null){
    let i=v.length/3,h=new T.Color(k)
@@ -6446,7 +6654,7 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
   for(let i=0;i<planks;i++){
    let d=span.a+(i+.5)*.75,pivot=group(frame),plank=group(pivot)
    orient(pivot,d)
-   bridgeBlock(plank,plankWood,width,.21,.728,0,-.091,0)
+   bridgeBlock(plank,plankWood,width,.21,.746,0,-.091,0);bridgeBlock(plank,plankWood,width,.114,.88,0,-.191,0)
    for(let k of [-1,1]){
     marks.push(bridgeBlock(plank,i%2?iron:goldPaint,.24,.048,.722,k*(width*.5-.12),.018,0))
     bridgeBlock(plank,iron,.12,.19,.74,k*width*.32,-.25,0)
@@ -6472,7 +6680,7 @@ const sim=ride(T,W),{s}=sim,{edges,point,nodes}=net
   }
   const batches=new Map()
   for(const mat of [plankWood,iron,goldPaint,warm]){
-   const mesh=new T.InstancedMesh(bridgeUnit,mat,mat===plankWood?16:64)
+   const mesh=new T.InstancedMesh(bridgeUnit,mat,mat===plankWood?32:64)
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    mesh.visible=false;mesh.name='Ponte / '+span.e.id
    scene.add(mesh);batches.set(mat,mesh)
@@ -10840,7 +11048,7 @@ function engineUI(){
  if(nosPanel.hidden)return
  let firing=s.nosTime>0
  nosPanel.className=firing?'active':s.bottle&&!control.fast?'ready':'used'
- nosCount.textContent=control.fast?'Prova':firing?s.nosTime.toFixed(1)+' s':s.nosPending?'In attesa':s.bottle?(touch?'55 km/h':'Z  ·  55'):'Esaurito'
+ nosCount.textContent=control.fast?'Prova':firing?s.nosTime.toFixed(1)+' s':s.nosPending?'In attesa':s.bottle?(touch?'NOS':'Z  ·  NOS'):'Esaurito'
  nosBar.style.transform='scaleX('+(firing?s.nosTime/3:s.bottle?1:0)+')'
  $('speed').style.color=firing?'#67fff6':''
 }
@@ -11542,11 +11750,15 @@ const summitVR=(()=>{
    const wood=i%3===0?0x885034:i%3===1?0xaa724a:0xb48050
    if(rope){
     for(let n=0;n<4;n++){
-     let p=t+(d-t)*n/4,q=t+(d-t)*(n+1)/4-.027
-     if(n===1&&i%11===6){
-      const w=half(p)
-      bar(at(p,-w*.31,-.071),at(q,-w*.31,-.071),1.38*w,.142,wood)
-     }else bar(at(p,0,-.071),at(q,0,-.071),2*half(p),.142,n%2?wood:0x98633e)
+     let p=t+(d-t)*n/4,q=t+(d-t)*(n+1)/4
+     const w=half(p),r=half(q)
+     quad(at(p,-w,0),at(p,w,0),at(q,r,0),at(q,-r,0),n%2?wood:0x98633e,0)
+     for(const k of [-1,1])bar(at(p,w*k,-.079),at(q,r*k,-.079),.054,.151,wood)
+     if(n===0)bar(at(p,-w,.006),at(p,w,.006),.022,.013,0x56372c)
+
+
+
+
     }
    }else{
     quad(A(-a),A(a),B(b),B(-b),glass||hop?0xffffff:wall?0x79705e:i%2?0x344759:0x546472,glass||hop?2:0)
@@ -12387,7 +12599,7 @@ const summitVR=(()=>{
   if(code==='KeyB'){
    control.fast=!control.fast
    if(!playing)switchPlay(true)
-   tag(control.fast?'Prova a 55 km/h':'Velocità normale')
+   tag(control.fast?'Prova di velocità':'Velocità normale')
   }
   if(code==='KeyR'&&playing)rideVR.returnToTrack()
   if(code==='Home')summit()
@@ -12453,7 +12665,7 @@ const summitVR=(()=>{
    $('duel').textContent=duelText()
    $('duel').className=duel.end&&duel.timer>0?'result':duel.lead>=0?'lead':''
   }
-  $('road').textContent=(s.shield?'⬡  ':'')+(w?'Fuoripista  ·  '+round(w.travel)+' m':s.lane?.lower?'Sentiero inferiore':sectorName(s))+(control.fast?'  ·  55 km/h  ·  '+hertz+' fps':'')
+  $('road').textContent=(s.shield?'⬡  ':'')+(w?'Fuoripista  ·  '+round(w.travel)+' m':s.lane?.lower?'Sentiero inferiore':sectorName(s))+(control.fast?'  ·  Prova  ·  '+hertz+' fps':'')
   $('dist').textContent=round(s.distance)+' m';$('alt').textContent=s.e.trip?tripCount(s):s.e.aero?'Correnti  '+s.gusts+'/4  ·  Centri  '+s.docks+'/4':s.e.home?s.d<s.e.ends[2]?'Scala 1:80  ·  ★ '+s.coins+'/5':s.d<s.e.ends[3]?s.fed?'♥  Miele è tuo amico':'Scala 1:80  ·  Miele':s.d<s.e.ends[4]?'Cristalli  '+s.crystals+'/3':s.d<s.e.ends[5]?'Calzini  '+s.socks+'/2':s.d<s.e.ends[6]?'Rimbalzi  '+s.rebounds+'/2':s.huntDone?'Salvo!':s.ward?'Scudo attivo':s.rexTime?'Onde  '+s.shockPass+'/2':'Attento a Rex':altitude(s.ground.y+s.h)
   $('fill').style.transform='scaleX('+s.energy+')';$('modeName').textContent=s.free?'Libera':'Manuale'
   $('mode').classList.toggle('on',s.free)
@@ -12665,14 +12877,14 @@ const rideVR=(()=>{
   const stickBrake=mode?0:cl((y-.16)/.84,0,1)
   const drive=Math.max(axisLevel(b.brake),stickPedal)
   const stop=mode&&!a.held&&!b.held?1:Math.max(axisLevel(a.brake),stickBrake)
-  if(drive===0)needNeutral=false
+  if(stop>0&&drive>0)needNeutral=true;else if(drive===0)needNeutral=false
   if(playing){
    returnTime=Math.max(0,returnTime-dt)
    braking+=(stop-braking)*(-Math.expm1(-dt*(stop>braking?20:28)))
    if(stop===0&&braking<.006)braking=0
    if(needNeutral||stop>0||braking>0||returnTime>0)throttle=0
    else throttle+=(drive-throttle)*(-Math.expm1(-dt*(drive>throttle?8:22)))
-   if(drive===0&&throttle<.008)throttle=0
+   if(drive===0)throttle=0
   }
   if(!playing&&ba&&!A&&!lock&&(!mode||calibrated&&a.held&&b.held)){
    switchPlay(true);vrFrames=0;vrSince=t;released=0;nextInfo=0
@@ -14093,6 +14305,7 @@ vrStart.onclick=async()=>{
  }
 }
 
+ let keyLock50=false
  function readInput(){
   control.x=+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
   control.gas=down('KeyW','ArrowUp');control.brake=down('KeyS','ArrowDown')
@@ -14100,8 +14313,12 @@ vrStart.onclick=async()=>{
   control.wheel=keys.has('KeyX')
   control.hold=keys.has('KeyN')?'No Hands':keys.has('KeyU')?'Superman':''
   control.pressure=control.brake?1:0;control.throttle=null
+  if(control.gas&&control.brake)keyLock50=true
+  if(!control.gas)keyLock50=false
+  if(keyLock50)control.gas=false
+  control.throttle=control.gas||control.fast?1:0
   if(xr.isPresenting)rideVR.apply()
-  else if(performance.now()<keyReturnUntil){control.x=control.throttle=0;control.gas=control.boost=control.wheel=false}
+  else if(performance.now()<keyReturnUntil){keyLock50=control.gas;control.x=control.throttle=0;control.gas=control.boost=control.wheel=false}
  }
 // Locomotion affects only the bicycle's parent transform. Never move or filter
 // the tracked head camera, including in the wingsuit, or during a trick.
@@ -17714,7 +17931,7 @@ function openClub(){
  function goBack(){
   if(confirm){confirm=null;refresh();return}
   if(race){if(visitPage())visitBack();else show('lobby');return}
-  const link={formats:'online',onlineTheme:'formats',onlineLevel:'formats',compose:'formats',itinerary:'hosting',hosting:'formats',zones:browserMode==='host'?'formats':'housing',roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
+  const link={bikes:'shop',motors:'shop',tyres:'shop',tuning:'shop',formats:'online',onlineTheme:'formats',onlineLevel:'formats',compose:'formats',itinerary:'hosting',hosting:'formats',zones:browserMode==='host'?'formats':'housing',roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
   if(link[view]==='lounge'){inside('lounge');return}
   show(link[view]||'home')
  }
@@ -17879,6 +18096,7 @@ function openClub(){
   let title='Il rifugio',subtitle='Scegli una miniatura sul tavolo o una gara dal menu.',note=notes,items=[],nav=[],plot=null,atlas=null,insideView=null
   const add=(text,sub,fn,win=false,sel=false)=>items.push({text,sub,fn,win,sel})
   const back=()=>show('home')
+  function toggleCap(){w.cap=!w.cap;cupStore();if(oldGuard())kit50(s,pilot());feedback(w.cap?'Limite a 55 km/h attivo':'Limite del mezzo · '+kmh50(w)+' km/h')}
   const steering=manual=>manual?'Guida libera':'Guida assistita'
   function driveChoice(){
    for(const free of [false,true]){
@@ -17967,7 +18185,7 @@ function openClub(){
    add('Gioca','Solo',()=>show('playMode'),!valid&&!save)
    add('Multiplayer','Fino a 100',()=>show('online'))
    add('Case e terreni',ordered.filter(v=>houseLevel(v.num)).length+' case',()=>show('housing'))
-   add('Officina','Bici e moto',()=>show('shop'))
+   add('Officina',(w.cap?55:kmh50(w))+' km/h · potenzia',()=>show('shop'))
    add('Profilo','Trofei e opzioni',()=>show('profile'))
    if(lastScore&&valid)note='Tappa '+lastScore.num+' · '+lastScore.points+' punti · +'+lastScore.coins+' monete'
   }else if(view==='profile'){
@@ -18128,6 +18346,7 @@ function openClub(){
    title=t.name;subtitle=t.caption
    if(t.ids.length>1)subtitle+=' · '+t.ids.length+' tappe'
    if(r&&!note)note='Record · '+r.points+' punti · '+cupSeconds(r.ms)
+   if(!note)note='Rilascia il gas per tenere la velocità. Dopo il freno ripremi il gas.'
    if(save?.id===t.id&&save.index)add('Continua',steering(save.manual)+' · '+(save.index+1),()=>prepare(t,save,true),true)
    driveChoice()
    add(startLabel,t.ids.length===1?rank(t.ids[0]):'Dall’inizio',()=>prepare(t,null,true),true)
@@ -18149,13 +18368,43 @@ function openClub(){
    paginate(list,6,g=>add(String(g.num).padStart(2,'0')+'  '+g.name.split(' · ').pop(),rank(g.num),()=>select(solo(g.num))))
    add(route?'Campionato':'Rifugio','Indietro',route?()=>select(owner):back)
   }else if(view==='shop'){
-   title='Officina';subtitle='Ogni 10 punti in una tappa valida guadagni 1 moneta. Conservi anche i punti avanzati.'
-   STORE50.forEach(([id,label,desc,cost],i)=>{
-    let used=w.vehicle===id||w.wheels===id,price=w.unlocked[id]?0:cost
-    add(label,used?'In uso':price?price+' monete':'Equipaggia',()=>used?feedback(desc):take('part',i,label+' · '+desc,price),false,used)
-   })
+   title='Officina'
+   const speed=kmh50(w),model=STORE50.find(r=>r[0]===w.vehicle)[1]
+   subtitle=model+'  ·  '+(w.cap?'55 km/h comfort':speed+' km/h')+'  ·  '+w.balance+' monete'
+   const levels=id=>w.unlocked[id]?kmh50(w,id)+' / '+POWER50[id].at(-1)[1]+' km/h':'Da '+STORE50.find(r=>r[0]===id)[3]+' monete'
+   add('Bici','Fino a 100 km/h',()=>show('bikes'),false,w.vehicle!=='moto')
+   add('Moto','Fino a 160 km/h',()=>show('motors'),false,w.vehicle==='moto')
+   add('Freni e assetto','Frenata e curva',()=>show('tuning'))
+   add('Ruote',STORE50.find(r=>r[0]===w.wheels)[1],()=>show('tyres'))
+   add('Limite comfort',w.cap?'Attivo · 55 km/h':'Disattivato',toggleCap,false,w.cap)
    add('Rifugio','Indietro',back)
-   if(!note)note='Sport 62 · Gara 70 · Moto 82 km/h. Ghiaccio per aderenza, fuoco per scatto e NOS.'
+   if(!note)note='Gara  '+levels('rally')+'    ·    Enduro  '+levels('moto')
+  }else if(['bikes','motors','tyres','tuning'].includes(view)){
+   const bike=view==='bikes',motor=view==='motors',wheels=view==='tyres',id=motor?'moto':'rally'
+   title=bike?'Bici':motor?'Moto da enduro':wheels?'Ruote':'Freni e assetto'
+   const cap=w.cap?'Limite comfort 55 km/h':kmh50(w)+' km/h in uso'
+   subtitle=w.balance+' monete  ·  '+cap
+   for(const i of bike?[0,1,2]:motor?[3]:wheels?[4,5,6]:[]){
+    const [part,label,desc,cost]=STORE50[i],used=w.vehicle===part||w.wheels===part,price=w.unlocked[part]?0:cost
+    const info=i<4?kmh50(w,part)+' km/h':i===4?'Base':i===5?'Aderenza':'NOS 4 s'
+    add(label,info+' · '+(used?'In uso':price?price+' monete':'Monta'),()=>used?feedback(i<4?label+' · '+info:desc):take('part',i,label+' · '+info,price),false,used)
+   }
+   for(const type of bike||motor?[id]:wheels?[]:['brake','corner']){
+    const maxSpeed=type==='rally'||type==='moto',list=POWER50[type]
+    const stage=w.tuning[type]||0,base=type==='moto'?'Moto da enduro':'Bici da gara'
+    for(let i=0;i<list.length;i++){
+     let [name,stat,price]=list[i]
+     const value=maxSpeed?stat+' km/h':'+'+stat+'%',done=i<stage,ready=i===stage&&(!maxSpeed||w.unlocked[type])
+     const msg=done?'Installato':ready?price+' monete':i?'Dopo '+list[i-1][0]:'Serve '+base
+     add(name,value+' · '+msg,()=>{
+      if(done)return feedback(name+' · '+value+' già installato')
+      if(!ready)return feedback(i?'Prima acquista '+list[i-1][0]:'Prima acquista '+base)
+      take(type,i,name+' · '+value,price)
+     },ready,done)
+    }
+   }
+   add('Officina','Indietro',()=>show('shop'))
+   if(!note)note=wheels?'Ghiaccio migliora la tenuta. Fuoco dà più scatto e un secondo di NOS.':bike||motor?'I potenziamenti si montano in ordine su '+(motor?'Moto da enduro.':'Bici da gara.'):'Freni e assetto valgono su tutti i mezzi. Gli aumenti sono totali.'
   }else if(view==='parcel'){
    let level=w.lots[page]||0,t=TOUR50[1+page],n=plot50[page][0]
    title=HOMES50[page];subtitle='Tappa '+n+' · '+STEPS50[level]+' · '+level+'/4';plot=[page,level||1]
@@ -18166,7 +18415,7 @@ function openClub(){
    if(!note)note=level?plaque(pilot()):'Anteprima delle fondamenta sul tavolo'
   }else if(view==='opts'){
    title='Opzioni';subtitle='I progressi sono salvati in questo browser per ogni pilota.'
-   add('Limite comfort',w.cap?'55 km/h':'Velocità del mezzo',()=>{w.cap=!w.cap;cupStore();refresh()},false,w.cap)
+   add('Limite comfort',w.cap?'55 km/h':'Velocità del mezzo',toggleCap,false,w.cap)
    if(!xr.isPresenting){
     add('Piloti e classifiche','Crea un soprannome',()=>$('cupBtn').click())
     add('Nome sulle case',plaque(pilot()),()=>{
@@ -18229,10 +18478,16 @@ function openClub(){
    b(0xffd376,0,-.258,-.285,.028,.007,.264,.021)
   })
   gearVR.mountBike.add(moto)
+  const badges=[]
+  for(let j=0;j<3;j++){
+   const m=new T.Mesh(new T.BoxGeometry(.012,.006,.018),new T.MeshStandardMaterial({color:[0x27ecda,0xfcb538,0xff653b][j],emissive:[0x045045,0x542a02,0x611309][j],metalness:.4,roughness:.36}))
+   m.position.set(.079+j*.017,.023,-.003)
+   gearVR.mountBike.add(m);badges.push(m)
+  }
   const thick=new T.Mesh(new T.TorusGeometry(.324,.048,8,56).rotateY(PI/2),new T.MeshStandardMaterial({color:0x15191e,roughness:.69}))
   gearVR.wheel.add(thick)
   let stripe=new T.Mesh(new T.BoxGeometry(.196,.009,.009),glow);stripe.position.set(0,.026,-.074);gearVR.mountBike.add(stripe)
-  return ()=>{moto.visible=thick.visible=s.kit==='moto';glowTyre.visible=stripe.visible=s.wheels==='ice'||s.wheels==='fire';glow.color.setHex(s.wheels==='ice'?0x69edff:0xff6826)}
+  return ()=>{for(let j=0;j<3;j++)badges[j].visible=s.topKmh>=(s.kit==='moto'?[110,135,160]:[70,85,100])[j];moto.visible=thick.visible=s.kit==='moto';glowTyre.visible=stripe.visible=s.wheels==='ice'||s.wheels==='fire';glow.color.setHex(s.wheels==='ice'?0x69edff:0xff6826)}
  }
  // The pilot owns one plot per stage. Saved private chalets can be moved onto the shared map at no cost.
  const FURN=[['Divano in velluto',120],['Tappeto a rombi',70],['Lampada in ottone',85],['Libreria',135],['Ficus',60],['Tavolino',115],['Quadro di montagna',180],['Camino acceso',250]]
@@ -18651,7 +18906,7 @@ function openClub(){
    const progress=cl(Math.round(1000*(cupNow?.far||0)/(cupNow?.g?.meters||1)),0,999)
    const kind=end||s.fall?5:s.roam?s.roam.grounded?2:3:s.glider?4:s.air?1:0
    const yaw=s.roam?.yaw??s.yaw,v=playing?s.v:0
-   const forward=playing?(s.glider?.speed??(s.directRide?cl(s.roadSpeed||0,0,31):v*cos(s.air?0:s.wheelSteer||0))):0
+   const forward=playing?(s.glider?.speed??(s.directRide?cl(s.roadSpeed||0,0,71.9):v*cos(s.air?0:s.wheelSteer||0))):0
    const climb=s.roam?.vy??s.glider?.vy??(s.air?s.air.vy-s.air.g*s.air.t:0)
    q.state=[s.ground.x,s.ground.y+(s.h||0),s.ground.z,Math.atan2(sin(yaw),cos(yaw)),v,
     +(s.wheels==='ice'),+(s.kit==='moto'),end?1000:progress,
