@@ -19,11 +19,13 @@ Su Quest metti le mani davanti a te e stringi i due Grip per impugnare il manubr
 
 ### Partire in sella
 
-**Gara già scelta su Quest.** Fermatevi e premete **A una volta a testa**. Quando tutti sono pronti, il conto alla rovescia parte da solo. Da solo, A avvia un allenamento senza premi.
+**Sei già in gara quando entri nella lobby.** Gli ospiti possono continuare a pedalare. Solo l'organizzatore avvia il conto alla rovescia. Il tempo di gara parte insieme per tutti, anche per chi sta visitando una casa o sta ancora caricando.
 
-**Free Ride su Quest.** Da fermo, l'organizzatore preme **A**, inclina lo stick destro a sinistra o a destra per scorrere le tappe e conferma con **A**. Gli amici si fermano e premono **A** per accettare. Prima del conto alla rovescia usa B da fermo per annullare la scelta o il pronto. Se hai proposto tu la gara, B la ritira.
+**Se organizzi tu,** premi **A** da fermo o punta il tabellone e premi il grilletto. In Free Ride scegli prima la tappa con lo stick destro o i simboli − e +. Conferma al centro del pannello oppure premi A. B chiude la scelta. Da solo avvii un allenamento senza premi.
 
-Puoi riposare le mani mentre aspetti da fermo. Tieni i due Grip al via e accelera con il grilletto destro. Se avevi già premuto il gas, rilascialo e premilo di nuovo.
+**Manubrio e puntatore.** Con una mano sul manubrio puoi sterzare. Se lasci entrambi i Grip la bici rallenta fino a fermarsi. Rimani in sella. Per riprendere la guida, stringi i Grip. Se avevi già premuto il gas, rilascialo e premilo di nuovo.
+
+Nel rifugio e nell'arena punta con la mano libera. Leggi il nome accanto al cerchio luminoso e premi il grilletto di quella mano. Prova con il tabellone della gara, l'ampolla del premio, l'officina, il rifugio e gli altri piloti. Puoi controllare a chi stai mandando un invito e confermare la casa prima dell'invio.
 
 Su schermo usa il pulsante in alto oppure Invio. Scegli la tappa con Q ed E e annulla con Backspace. Il menu con P o Y resta disponibile.
 
@@ -33,7 +35,7 @@ Con almeno due partecipanti, ogni pilota porta 1.000 monete virtuali al montepre
 
 All'ingresso in VR compare il panorama del rifugio. Quando una tappa richiede altri dati, la barra mostra la percentuale scaricata. Se la connessione si interrompe, scegli **Riprova** nel rifugio. Controlla entrambe le viste del visore anche durante la preparazione e il passaggio alla pista.
 
-Accelera con il grilletto destro o W e frena con il sinistro o S. Quando lasci i comandi conservi la velocità raggiunta. Se freni tenendo premuto il gas, rilascialo e premilo di nuovo per accelerare. Il freno interrompe anche il NOS. Urti e ostacoli possono rallentare il mezzo.
+Accelera con il grilletto destro o W e frena con il sinistro o S. Se lasci solo il gas e tieni il manubrio, conservi la velocità raggiunta. Se freni tenendo premuto il gas, rilascialo e premilo di nuovo per accelerare. Il freno interrompe anche il NOS. Urti e ostacoli possono rallentare il mezzo.
 
 In Officina scegli Bici per passare dalla bici da gara a 70 km/h al Cambio Pro da 85 e al Carbonio da 100. In Moto parti da 82 km/h e sblocchi in ordine 110, 135 e 160 km/h. Le modifiche a freni e assetto valgono su tutti i mezzi. Se il limite comfort è acceso, anche il mezzo potenziato si ferma a 55 km/h.
 

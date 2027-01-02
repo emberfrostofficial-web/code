@@ -12851,16 +12851,16 @@ const rideVR=(()=>{
    if(pose){h.p.copy(pose.transform.position);h.rotation.copy(pose.transform.orientation).normalize()}
    h.brake=cl(Math.max(0,(pad?.buttons[0]?.value??0),press(pad,0)&&!pad?.buttons[0]?.value?1:0),0,1)
    const level=pad?.buttons[1]?.value
-   h.squeeze=press(pad,1)||level>(h.gripDown?.38:.63)
+   h.squeeze=h.valid&&(press(pad,1)||level>(h.gripDown?.38:.63))
   })
-  const [a,b]=hands,lp=a.source?.gamepad,rp=b.source?.gamepad
-  loss=!viewer||!lp||!rp||(mode&&(!a.valid||!b.valid))
+  const [a,b]=hands,lp=a.source?.gamepad||{},rp=b.source?.gamepad||{}
+  loss=!viewer||(!mode&&(!lp.buttons||!rp.buttons))
   vrWaiting=loss
   if(loss){summitVR.taxi.forgetWave();if(playing)halt();lock=true;return}
   const ba=press(rp,4),bb=press(rp,5),bx=press(lp,4),by=press(lp,5),bl=press(lp,3),br=press(rp,3)
   if(!ba&&!by&&!bb&&!br&&!bx)lock=false
   if(cabin50?.cruising&&!by&&!bx&&!ba&&!bb){
-   cabin50.gridAxis(rp.axes[2]||0)
+   cabin50.gridAxis(rp.axes?.[2]||0)
    if(!lock&&br&&!R)cabin50.gridGo()
    else if(!lock&&bl&&!L)cabin50.gridBack()
   }
@@ -12868,12 +12868,11 @@ const rideVR=(()=>{
   if(by&&!Y&&!playing&&cabin50.waiting){cabin50.stopped();return}
   if(playing&&by&&!Y){halt();return}
   if(!cabin50?.cruising&&summitVR.active)summitVR.taxi.input(dt,bb&&!B&&!lock&&!bx&&!br&&!bl&&returnTime<=0,mode,hands,anchor)
-  const parked=cabin50?.cruising&&!cabin50.park.q.air&&cabin50.park.q.v<=.45
-  if(mode&&(!playing||parked)&&a.squeeze&&b.squeeze&&(!a.gripDown||!b.gripDown)&&(!calibrated||(!a.held&&!b.held)))calibrate(t)
+  if(mode&&a.squeeze&&b.squeeze&&(!a.gripDown||!b.gripDown)&&(!calibrated||(!a.held&&!b.held)))calibrate(t)
   if(mode){
    for(let j=0;j<2;j++){
     const h=hands[j]
-    h.near=tmp.copy(target(h,j)).add(h.offset).distanceTo(h.p)<.142
+    h.near=tmp.copy(target(h,j)).add(h.offset).distanceTo(h.p)<.184
     if(!h.squeeze)h.held=false
     else if(calibrated&&!h.held&&h.near){h.held=true;pulse(h,.32,35)}
     h.gripDown=h.squeeze
@@ -12894,17 +12893,24 @@ const rideVR=(()=>{
    angle+=(cl(-twist-.08*lean,-.53,.53)-angle)*(1-Math.exp(-dt*17))
    if(playing){
     released=count?0:released+dt
-    if(released>.44&&!parked){halt();status('Riprendi il manubrio',t)}
+
    }
   }else{
    const axis=lp.axes[2]||0
    turn=Math.sign(axis)*cl((Math.abs(axis)-.12)/.88,0,1);angle=-turn*.33
   }
-  const y=rp.axes[3]||0
+  const y=rp.axes?.[3]||0
   const stickPedal=mode?0:cl((-y-.16)/.84,0,1)
   const stickBrake=mode?0:cl((y-.16)/.84,0,1)
-  const drive=Math.max(axisLevel(b.brake),stickPedal)
-  const stop=mode&&!a.held&&!b.held?1:Math.max(axisLevel(a.brake),stickBrake)
+  const loose=mode&&!a.held&&!b.held
+  const pointing=mode&&cabin50?.cruising
+  for(const h of hands){
+   if(h.brake<=.055)h.uiPress=false
+   else if(pointing&&!h.held||mode&&!h.valid||loose)h.uiPress=true
+  }
+  const drive=b.uiPress?0:Math.max(axisLevel(b.brake),stickPedal)
+  const coast=loose?.09+.39*cl(released/1.35,0,1):0
+  const stop=Math.max(coast,a.uiPress?0:axisLevel(a.brake),stickBrake)
   if(stop>0&&drive>0)needNeutral=true;else if(drive===0)needNeutral=false
   if(playing){
    returnTime=Math.max(0,returnTime-dt)
@@ -12924,7 +12930,7 @@ const rideVR=(()=>{
   }else if(playing&&!lock&&!bx&&returnTime<=0){
    if(ba&&!A&&!pressAction)control.jump=true
    if(!cabin50?.cruising&&br&&!R){if(bb)control.suit=true;else control.nos=true}
-   if(bb&&!B&&!br&&!pressAction)control.trick=Math.abs(rp.axes[2])>.65?'360°':y<-.6?'Superman':y>.6?'No Hands':'Backflip'
+   if(bb&&!B&&!br&&!pressAction)control.trick=Math.abs(rp.axes?.[2])>.65?'360°':y<-.6?'Superman':y>.6?'No Hands':'Backflip'
    if(!cabin50?.cruising&&bl&&!L){if(bb)control.trick='Tailwhip';else if(lp.axes[3]>.65&&!s.roam)control.detach=true;else control.secret=true}
   }
   A=ba;B=bb;X=bx;Y=by;L=bl;R=br
@@ -12940,8 +12946,8 @@ const rideVR=(()=>{
   control.brake=control.pressure>0
   const y=hands[1].source?.gamepad?.axes[3]||0
   control.gas=throttle>0&&!control.brake
-  control.boost=control.gas&&physical()&&y<-.65
-  control.wheel=!control.brake&&physical()&&y>.65
+  control.boost=control.gas&&physical()&&hands[1].held&&y<-.65
+  control.wheel=!control.brake&&physical()&&hands[1].held&&y>.65
   control.hold=B?(y<-.6?'Superman':y>.6?'No Hands':''):''
  }
  function rumble(t){
@@ -17761,14 +17767,25 @@ function buildPlaza(seed){
   const ctx=c.getContext('2d'),texture=save(new T.CanvasTexture(c));texture.colorSpace=T.SRGBColorSpace
   const n=mesh(new T.PlaneGeometry(w,h),flat(0xffffff,{map:texture,transparent:true,alphaTest:.1,toneMapped:false}),parent,x,y,z)
   let last=''
-  function set(a,b='',color='#6afbe0'){
-   const key=a+'|'+b+'|'+color;if(key===last)return
+  function set(a,b='',color='#6afbe0',choose=false,hot=''){
+   const key=a+'|'+b+'|'+color+'|'+choose+'|'+hot;if(key===last)return
    last=key;const W=c.width,H=c.height
    ctx.clearRect(0,0,W,H);ctx.fillStyle='#072237';ctx.beginPath();ctx.roundRect(2,2,W-4,H-4,H*.21);ctx.fill()
    ctx.strokeStyle=color;ctx.lineWidth=H*.038;ctx.stroke()
    ctx.textAlign='center';ctx.textBaseline='middle'
    function line(txt,k,f,v){ctx.font='900 '+H*f+'px Segoe UI';ctx.fillStyle=v;ctx.fillText(txt,W*.5,H*k,W*.89)}
-   if(b){line(a,.355,.49,'white');line(b,.763,.24,color)}
+   if(choose){
+    for(const k of [-1,1]){
+     const active=hot==='board'+k,x=W*(.5+k*.397)
+     ctx.fillStyle=active?color:'#1d5564';ctx.beginPath()
+     ctx.roundRect(x-W*.084,H*.105,W*.168,H*.79,H*.14);ctx.fill()
+     ctx.fillStyle=active?'#061d2b':'#f1ffff';ctx.font='bold '+H*.64+'px Segoe UI'
+     ctx.fillText(k<0?'−':'+',x,H*.45)
+    }
+    ctx.font='900 '+H*.322+'px Segoe UI';ctx.fillStyle='#ffffff';ctx.fillText(a,W*.5,H*.322,W*.57)
+    ctx.font='bold '+H*.264+'px Segoe UI';ctx.fillStyle=hot==='board0'?'#ffcd70':color
+    ctx.fillText(b,W*.5,H*.717,W*.56)
+   }else if(b){line(a,.355,.49,'white');line(b,.763,.24,color)}
    else line(a,.54,.56,color)
    texture.needsUpdate=true
   }
@@ -17785,7 +17802,7 @@ function buildPlaza(seed){
  const gate=model('Varco',0,0,-106),gateSign=panel(18,3.8,0,12,-106)
  for(let k of [-1,1])blocks.push([k*9,-106,1.96])
  const gateFX=mesh(new T.CircleGeometry(8,40,.0,PI),flat(0x62ffff,{transparent:true,opacity:.42,side:T.DoubleSide}),world,0,0,-106)
- const garages=[[56,70,'OFFICINA','Prova la moto'],[-53,69,'RIFUGIO','Visite e piloti']]
+ const garages=[[56,70,'OFFICINA','Cambia mezzo'],[-53,69,'RIFUGIO','Casa e visite']]
  for(const [x,z,label,sub]of garages){
   model('Officina',x,0,z)
   panel(13,2.77,x,6.6,z+5.33).set(label,sub)
@@ -17896,14 +17913,14 @@ function buildPlaza(seed){
  let oldCount=0,shower=-2
  function render(t,q,peers,status,info){
   sky.position.copy(rig.position)
-  const {count,pot,free,blink,ready,code,grid}=status
-  instruction.set(blink?'Preparati':xr.isPresenting?grid.tip:'Invio  ·  Gara',xr.isPresenting?'Fermati per la gara':'Q E cambia tappa  /  P menu')
+  const {count,pot,free,blink,code,grid}=status
+  instruction.set(blink?'Preparati':xr.isPresenting?grid.tip:'Invio  ·  Gara',xr.isPresenting?'Lascia un Grip e punta':'Q E cambia tappa  /  P menu')
   ticket.n.visible=!!grid.note&&!blink
   instruction.n.visible=!ticket.n.visible
   if(ticket.n.visible){
-   ticket.n.position.set(1.05,1.02,-4.18).applyQuaternion(rig.quaternion).add(rig.position)
-   ticket.n.rotation.copy(rig.rotation);ticket.n.rotateY(-.22);ticket.n.rotateX(.21)
-   ticket.set(grid.title,grid.sub,'#83ffce')
+   ticket.n.position.set(1.94,1.02,-4.68).applyQuaternion(rig.quaternion).add(rig.position)
+   ticket.n.rotation.copy(rig.rotation);ticket.n.rotateY(-.38);ticket.n.rotateX(.21)
+   ticket.set(grid.title,grid.sub,grid.hot==='board0'?'#ffce73':'#83ffce',!!q.choose&&!q.pending,grid.hot)
   }
   lights.count=0
   for(let j=0;j<16;j++){
@@ -17912,7 +17929,7 @@ function buildPlaza(seed){
   }
   lights.instanceMatrix.needsUpdate=true
   const prize=free?'FREE RIDE':count===1?'ALLENAMENTO':pot.toLocaleString('it-IT')+'  MONETE'
-  banner.set(blink?'VIA TRA '+blink+' s':prize,count+' / 100  ·  '+(free?'ARENA '+code:ready+' PRONTI')+'   /   '+names[mode],blink?'#ff8b49':'#ffdc76')
+  banner.set(blink?'VIA TRA '+blink+' s':prize,count+' / 100  ·  '+('ARENA '+code)+'   /   '+names[mode],blink?'#ff8b49':'#ffdc76')
   gateSign.set(blink?'AI POSTI   '+blink:free?'FREE RIDE':'GRIGLIA DI PARTENZA',free?'Stanza   '+code:grid.course)
   gateFX.visible=blink>0;gateFX.material.opacity=.32+.27*sin(t*9)
   banner.n.rotation.y=Math.atan2(q.x,q.z)
@@ -18230,6 +18247,77 @@ function cabinModels(){
  return {model,house,mini,paint}
 }
 
+// One visible beam and one confirmed action, even with two Touch controllers.
+// Positions are relative to the active scene. Never transmit XR poses.
+function beamVR50(parent){
+ const root=new T.Group();root.name='Puntatore VR';parent.add(root);root.visible=false
+ const up=V(0,1,0),dir=V(),toEye=V(),lastPoint=V()
+ const make=(g,c,order,opacity=1)=>{
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,transparent:true,opacity,depthWrite:false,depthTest:false,fog:false,toneMapped:false,side:T.DoubleSide}))
+  root.add(m);m.renderOrder=order;m.frustumCulled=false;return m
+ }
+ const outline=make(new T.CylinderGeometry(.0048,.0028,1,6),0x07192c,200,.78)
+ const line=make(new T.CylinderGeometry(.0028,.0016,1,6),0x6fffdb,201)
+ const ring=make(new T.RingGeometry(.010,.018,28),0x031c2b,202)
+ const halo=make(new T.RingGeometry(.012,.016,28),0x4effd4,203)
+ const dot=make(new T.SphereGeometry(.0057,10,6),0xffffff,204)
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=120
+ const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
+ const badge=make(new T.PlaneGeometry(.372,.0581),0xffffff,205)
+ badge.material.map=tex
+ let last='',caption='',buzz=0,time=0
+ function paint(text){
+  if(text===caption)return
+  caption=text;ctx.clearRect(0,0,768,120)
+  ctx.beginPath();ctx.roundRect(4,4,760,112,38);ctx.fillStyle='#061d2b';ctx.fill()
+  ctx.strokeStyle='#6dffe4';ctx.lineWidth=6;ctx.stroke()
+  ctx.font='bold 59px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillStyle='#f9ffff';ctx.fillText(text,384,57,695);tex.needsUpdate=true
+ }
+ function hide(){root.visible=false;last='';time=0}
+ function point(t,ray,hit,input,head){
+  const key=hit?.key||'',active=!!key
+  if(!root.visible||key!==last||!time||t-time>125)lastPoint.copy(hit?.v||ray.at(2.6,dir))
+  else lastPoint.lerp(hit?.v||ray.at(2.6,dir),1-Math.exp(-Math.max(1,t-time)*.052))
+  if(active&&key!==last&&t>=buzz&&$('rumble').checked){
+   const h=input.gamepad?.hapticActuators?.[0]
+   try{h?.pulse?.(.19,24)?.catch(()=>{})}catch{}
+   buzz=t+100
+  }
+  root.visible=true;last=key;time=t
+  dir.subVectors(lastPoint,ray.origin);const len=dir.length()
+  if(len<.08){hide();return}
+  dir.divideScalar(len)
+  // End the ray at the target, with an angularly stable reticle at distance.
+  line.quaternion.setFromUnitVectors(up,dir);outline.quaternion.copy(line.quaternion)
+  line.position.lerpVectors(ray.origin,lastPoint,.5);outline.position.copy(line.position)
+  const fat=active?1.12:.84
+  outline.scale.set(fat,len,fat);line.scale.copy(outline.scale)
+  line.material.color.setHex(active?0x5bffda:0xc2e9ff)
+  const depth=cl(toEye.subVectors(lastPoint,head).length(),.5,160)
+  for(const m of [ring,halo,dot]){
+   m.position.copy(lastPoint);m.scale.setScalar(depth*(active?1:.64));m.lookAt(head)
+  }
+  halo.material.color.copy(line.material.color)
+  badge.visible=active
+  if(active){
+   paint(hit.label)
+   const range=cl(depth,.65,3.8)
+   badge.position.copy(head).addScaledVector(toEye.normalize(),range)
+   if(key==='board1')badge.position.addScaledVector(V(1,0,0).applyQuaternion(rig.quaternion),-range*.16)
+   badge.position.y+=range*(key.startsWith('board')?.148:.089);badge.scale.setScalar(range);badge.lookAt(head)
+  }
+ }
+ return {root,hide,point,get hot(){return last},get text(){return badge.visible&&root.visible?caption:''},
+  dispose(){parent.remove(root);tex.dispose();for(const m of root.children){m.geometry.dispose();m.material.dispose()}}}
+}
+function rayVR50(pose,rig=null){
+ const origin=V().copy(pose.position)
+ const dir=V(0,0,-1).applyQuaternion(new T.Quaternion().copy(pose.orientation))
+ if(rig){origin.applyQuaternion(rig.quaternion).add(rig.position);dir.applyQuaternion(rig.quaternion)}
+ return new T.Ray(origin,dir.normalize())
+}
+
 function makeRefuge(factory,select,trigger){
  const room=new T.Scene(),eye=new T.PerspectiveCamera(54,1,.028,146),ray=new T.Raycaster(),flat=V(),rotation=new T.Matrix4(),cast=new T.Ray()
  room.background=new T.Color(0xfac596)
@@ -18316,7 +18404,8 @@ function makeRefuge(factory,select,trigger){
  const ctx=face.getContext('2d'),tex=new T.CanvasTexture(face);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  const menu=new T.Mesh(new T.PlaneGeometry(1.668,1.194),new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide}))
  menu.position.set(0,.438,-1.913);room.add(menu)
- const cursor=new T.Mesh(new T.SphereGeometry(.014,9,7),new T.MeshBasicMaterial({color:0xffcd48,depthTest:false}));cursor.renderOrder=10;room.add(cursor)
+ const beam=beamVR50(room)
+ let handSide='right'
  let chosen=0,over=-1,key='',actions=[],current=null,down=false,stick=0,wasXR=false,preview=null,prevPlot=''
  function paint(data){
   const list=data.buttons;current=data
@@ -18334,8 +18423,9 @@ function makeRefuge(factory,select,trigger){
    ctx.drawImage(data.atlas.canvas,235,230,830,507)
    for(let p of data.atlas.spots)actions.push({x:235+p.x*830/900,y:230+p.y*507/550,w:p.w*830/900,h:p.h*507/550,key:p.key})
    let w=1190/list.length
-   list.forEach((v,i)=>{let x=54+i*w;actions.push({x,y:741,w:w-9,h:69,key:i});box(x,741,w-9,69,14,over===i||v.win?'#ffbf6a':'#24485c')
+   list.forEach((v,i)=>{let x=54+i*w;actions.push({x,y:741,w:w-9,h:69,key:i});box(x,741,w-9,69,14,over===i?'#62fadb':v.win?'#ffbf6a':'#24485c')
     label(v.text+'  '+v.sub,x+12,785,w-35,31,over===i||v.win?'#142738':'white')})
+   if(over>=100){const p=actions.find(q=>q.key===over);if(p){ctx.strokeStyle='#ffdb74';ctx.lineWidth=7;ctx.strokeRect(p.x,p.y,p.w,p.h)}}
    label(data.note,54,872,1190,31,'#ffd092');tex.needsUpdate=true;return
   }
   const keypad=data.title.startsWith('Codice '),columns=keypad?3:2,rows=Math.ceil(list.length/columns),step=Math.min(141,530/Math.max(1,rows))
@@ -18343,13 +18433,39 @@ function makeRefuge(factory,select,trigger){
    const wide=keypad?387:593,x=48+(wide+17)*(i%columns),y=244+Math.floor(i/columns)*step
    actions.push({x,y,w:wide,h:step-10,key:i})
    let hot=over===i||a.win
-   box(x,y,wide,step-10,15,hot?'#ffbf6a':a.sel?'#1f736a':'#24485c')
+   if(over===i)box(x-5,y-5,wide+10,step,19,'#9bfff2')
+   box(x-(over===i?2:0),y-(over===i?2:0),wide+(over===i?4:0),step-(over===i?6:10),15,over===i?'#62fadb':hot?'#ffbf6a':a.sel?'#1f736a':'#24485c')
    label(a.text,x+21,y+step*(keypad?.56:.43),wide-54,Math.min(39,step*.344),hot?'#162b36':'white')
    label(a.sub||'',x+21,y+step*.43+Math.min(37,step*.32),536,Math.min(29,step*.266),hot?'#43331f':'#a8e7de')
   }
   label(data.note||'Punta il controller o avvicina la mano a un plastico',54,828,1190,32,'#ffd092')
   label('Grilletto o A per scegliere    ·    B indietro    ·    Y pausa',55,888,1195,30,'#bde9e2')
   tex.needsUpdate=true
+ }
+ // Expand the board in its own coordinates, rank by distance to each
+ // rectangle and keep a small hysteresis strip on shared edges.
+ function aimBoard(r,data){
+  const inv=rotation.copy(menu.matrixWorld).invert(),local=r.clone().applyMatrix4(inv)
+  if(local.direction.z>=-.00001)return null
+  const d=-local.origin.z/local.direction.z
+  if(d<=0)return null
+  const at=local.at(d,V()),x=(at.x/1.668+.5)*1300,y=(.5-at.y/1.194)*930
+  let best=null,low=Infinity
+  for(const a of actions){
+   const dx=Math.abs(x-a.x-a.w/2)-a.w/2,dy=Math.abs(y-a.y-a.h/2)-a.h/2
+   const gap=Math.hypot(Math.max(0,dx),Math.max(0,dy))
+   const lot=a.key>=100
+   if(gap>(lot?10:dx>0&&dy<0?78:48))continue
+   const score=gap+Math.min(0,Math.max(dx,dy))*.28+(a.key===over?(lot?-1:-5):0)
+   if(score<low){low=score;best=a}
+  }
+  if(!best)return null
+  const b=best.key
+  const px=cl(x,best.x+best.w*.09,best.x+best.w*.91)
+  const py=cl(y,best.y+best.h*.17,best.y+best.h*.83)
+  at.set((px/1300-.5)*1.668,(.5-py/930)*1.194,.001).applyMatrix4(menu.matrixWorld)
+  const label=b>=100?'Lotto '+(b-99):data.buttons[b]?.text
+  return label?{key:'m'+b,label,b,v:at}:null
  }
  function hitTest(){
   const found=ray.intersectObjects(menu.visible?(preview||blocked?[menu]:[...touch,menu]):touch,false)[0]
@@ -18371,7 +18487,7 @@ function makeRefuge(factory,select,trigger){
  })
  function frame(t,xf,data,sel){
   const vr=xr.isPresenting,aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight),mobile=canvas.clientWidth<720
-  chosen=sel;menu.visible=vr;cursor.visible=false;blocked=data.locked
+  chosen=sel;menu.visible=vr;blocked=data.locked
   const visit=data.inside,tag=JSON.stringify(visit)
   if(tag!==houseId){
    houseId=tag
@@ -18429,35 +18545,52 @@ function makeRefuge(factory,select,trigger){
   if(vr&&xf){
    room.updateMatrixWorld(true)
    const space=xr.getReferenceSpace(),inputs=Array.from(vrRun?.inputSources||[]).filter(s=>s.gamepad)
-   let pick=null,pressed=false,back=false
-   for(let s of inputs.sort((a,b)=>a.handedness==='right'?-1:1)){
-    let pad=s.gamepad,btn=j=>!!pad.buttons[j]?.pressed
-    back||=s.handedness==='right'&&btn(5)
-    let active=btn(0)||(s.handedness==='right'&&btn(4))
+   paint(data)
+   let pick=null,pressed=false,back=false,rank=-1
+   const head=V().copy(xf.getViewerPose(space)?.transform?.position||eye.position)
+   for(const input of inputs){
+    const pad=input.gamepad,btn=j=>!!pad.buttons[j]?.pressed
+    back||=input.handedness==='right'&&btn(5)
+    const active=btn(0)||(pad.buttons[0]?.value||0)>.62||input.handedness==='right'&&btn(4)
     pressed||=active
-    let pose=s.targetRaySpace&&xf.getPose(s.targetRaySpace,space)
+    const pose=input.targetRaySpace&&xf.getPose(input.targetRaySpace,space)
     if(!pose)continue
-    let local=pose.transform
-    ray.ray.origin.copy(local.position);ray.ray.direction.set(0,0,-1).applyQuaternion(new T.Quaternion().copy(local.orientation))
-    let hit=hitTest()
-    if(s.gripSpace&&!preview&&!blocked){
-     const hand=xf.getPose(s.gripSpace,space)
-     if(hand){flat.copy(hand.transform.position);let j=touch.findIndex(m=>flat.distanceTo(m.position)<.202)
-      if(j>=0)hit={i:j,v:flat.clone()}}
+    const cast=rayVR50(pose.transform)
+    let hit=aimBoard(cast,data)
+    if(!hit&&!preview&&!blocked&&cast.direction.y<.21){
+     let i=-1,v=V()
+     const hand=input.gripSpace&&xf.getPose(input.gripSpace,space)
+     if(hand){v.copy(hand.transform.position);i=touch.findIndex(m=>v.distanceTo(m.position)<.238)}
+     if(i<0){
+      ray.ray.copy(cast)
+      const found=ray.intersectObjects(touch,false)[0]
+      if(found&&(!hit||found.distance<cast.origin.distanceTo(hit.v))){
+       i=found.object.userData.num;v.copy(found.point)
+      }
+     }
+     if(i>=0)hit={i,v,key:'t'+i,label:TOUR50[i+1].name}
     }
-    if(hit&&(active||!pick))pick=hit
+    const score=(active?100:0)+(hit?20:0)+(input.handedness===handSide?2:0)
+    if(score>rank){rank=score;pick={hit,cast,input,active}}
    }
-   if(preview&&pick?.i!=null)pick=null
-   over=pick?.b??-1;paint(data)
-   if(pick){cursor.visible=true;cursor.position.copy(pick.v)}
-   if(!down){if(back)trigger(-1);else if(pressed&&pick){if(pick.i!=null)select(pick.i);else trigger(pick.b)}}
+   const focus=pick?.hit
+   over=focus?.b??-1;paint(data)
+   if(focus?.i!=null)highlights[focus.i].visible=true
+   if(pick){
+    if(focus||pick.active)handSide=pick.input.handedness
+    beam.point(t,pick.cast,focus,pick.input,head)
+   }else beam.hide()
+   if(!down){
+    if(back)trigger(-1)
+    else if(pick?.active&&focus){if(focus.i!=null)select(focus.i);else trigger(focus.b)}
+   }
    down=back||pressed||!inputs.length
-  }else down=true
+  }else{down=true;beam.hide()}
   // Three has already bound the two eye views. A null target is the browser canvas.
   if(!vr)renderer.setRenderTarget(null)
   renderer.render(room,eye)
  }
- return {room,eye,frame,reset(){down=true;over=-1},dispose:()=>{}}
+ return {room,eye,frame,beam,reset(){down=true;over=-1;beam.hide()},dispose:()=>beam.dispose()}
 }
 
 function openClub(){
@@ -18484,7 +18617,7 @@ function openClub(){
  function goBack(){
   if(retryRide){if(race)return;retryRide=null;show('home');return}
   if(confirm){confirm=null;refresh();return}
-  if(race){if(visitPage())visitBack();else show('lobby');return}
+  if(race){if(view==='parkHouse'){openPark();return}if(visitPage())visitBack();else show('lobby');return}
   const link={bikes:'shop',motors:'shop',tyres:'shop',tuning:'shop',formats:'online',onlineTheme:'formats',onlineLevel:'formats',compose:'formats',itinerary:'hosting',hosting:'formats',zones:browserMode==='host'?'formats':'housing',roomCode:'online',garageRoom:'lounge',furnish:'lounge',display:'lounge',lounge:'residence',residence:'housing',map:'tracks',tracks:'zones',rooms:'online',solo:'playMode',theme:'playMode',level:'playMode',owned:'housing'}
   if(link[view]==='lounge'){inside('lounge');return}
   show(link[view]||'home')
@@ -18725,13 +18858,32 @@ function openClub(){
    title='Stanza '+code;subtitle=steering(race.manual)+' · '+routeName(race.route)+' · '+N+'/100'
    note=onlineMsg||('Tu sei '+race.me+' · '+(race.host?'Organizzatore':'Pilota'))
    const leave=()=>add('Esci dalla stanza','Rifugio',leaveRace)
-   if(visitPage()&&racePhase==='lobby'){
+   if(view==='parkHouse'&&park&&racePhase==='lobby'){
+    const list=knownHomes()
+    const enter=(n,garage=false)=>{town=n;modeRoom=garage?'garageRoom':'lounge';interiorCam=0;show('parkHouse')}
+    if(!list.length){
+     title='Il tuo rifugio';subtitle='Costruisci la casa piccola in Case e terreni per entrare.'
+     add('Visite','Inviti degli amici',()=>show('visitHub'))
+    }else if(!list.some(g=>g.num===town)){
+     title='Le mie case';subtitle='Scegli dove entrare.'
+     paginate(list,5,g=>add(stageTitle(g.num),stageHouse(g.num),()=>enter(g.num)))
+    }else{
+     title=nickname();subtitle=stageTitle(town);insideView=estate(town)
+     add('Salotto','Arredi',()=>enter(town))
+     add('Coppe','Premi',()=>{modeRoom='lounge';interiorCam=1;refresh()})
+     add('Garage','I miei mezzi',()=>enter(town,true))
+     add('Invita a casa','Scegli un pilota',()=>{galleryHome=town;show('visitPick')})
+     if(list.length>1)add('Cambia casa','Le mie case',()=>{town=0;show('parkHouse')})
+    }
+    note='La gara parte anche durante la visita.'
+    add('Torna in arena','Riprendi la bici',openPark,true)
+   }else if(visitPage()&&racePhase==='lobby'){
     const v=visitOptions(add,paginate)
     title=v.title;subtitle=v.subtitle;note=v.note;insideView=v.inside
    }else if(view==='parkHelp'&&park&&racePhase==='lobby'){
     title='Arena   /   '+zoneName(race)
     subtitle=xr.isPresenting?'Da fermo A conferma · In corsa A salta':'W accelera · S frena · A e D sterzano · P stanza'
-    note=xr.isPresenting?(race.free?(race.host?'Premi A, scegli con lo stick destro e conferma con A.':'Quando vedi la gara, fermati e premi A.'):'Premete A una volta a testa. La gara parte quando siete tutti pronti.'):race.free?'In sella premi Invio per scegliere la tappa.':'1.000 monete a pilota. Podio 50 / 30 / 20%. In due 60 / 40%.'
+    note=race.host?(xr.isPresenting?'Da fermo premi A per la gara. Puoi anche puntare il tabellone.':'Premi Invio per la gara.'):'Sei già iscritto. L’organizzatore dà il via per tutti.'
     const lap=park.q.best
     const laps=[...park.peers.values(),{name:'Tu',best:lap}].filter(p=>p.best).sort((a,b)=>a.best-b.best)
     add('Giro lampo',lap?(lap/1000).toFixed(2)+' s':'12 anelli, segui l’oro',openPark,true)
@@ -18746,7 +18898,7 @@ function openClub(){
     title=routeName(race.route);subtitle='Ordine delle tappe';showStops(race.route,'lobby')
    }else if(view==='standings'){
     title=started?'Classifica live':'Piloti'
-    paginate(race.roster,6,([name,ok,prog,time,leg=0,n],idx)=>add((idx+1)+'   '+name,started?time?cupSeconds(time):(race.route.length>1?(leg+1)+'/'+race.route.length+' · T'+n+'  ':'')+Math.floor(prog/10)+'%':ok?'Pronto':'In attesa',()=>show('lobby'),false,name===race.me))
+    paginate(race.roster,6,([name,ok,prog,time,leg=0,n],idx)=>add((idx+1)+'   '+name,started?time?cupSeconds(time):(race.route.length>1?(leg+1)+'/'+race.route.length+' · T'+n+'  ':'')+Math.floor(prog/10)+'%':'In griglia',()=>show('lobby'),false,name===race.me))
     add('Indietro','Stanza '+code,()=>show('lobby'))
    }else if(racePhase==='count'){
     title='Via tra '+Math.max(blink,0)+' s'
@@ -18754,7 +18906,6 @@ function openClub(){
     note=xr.isPresenting?'Tieni i due Grip e lascia il gas fino al via.':'Preparati. Tieni premuto W per accelerare.'
     leave()
    }else if(racePhase==='lobby'){
-    const ready=race.roster.filter(a=>a[1]).length
     if(park){
      title=(race.free?'Free Ride':'Stanza')+'  '+code
      subtitle=zoneName(race)+' · '+N+'/100 · '+(race.free?'Free Ride':N===1?'Allenamento':race.pot.toLocaleString('it-IT')+' monete')
@@ -18762,10 +18913,8 @@ function openClub(){
      add('Come si gioca','Salti, moto e premi',()=>show('parkHelp'))
      if(!race.free)note=onlineMsg||('T'+race.track+' · '+routeName(race.route)+' · '+steering(race.manual))
     }
-    const vrHost=xr.isPresenting&&park&&race.host
-    if(vrHost&&!race.free)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':ready===N?'Tutti pronti':'Appena tutti pronti',()=>{openPark();gridGo()},true)
-    if(!race.free&&!vrHost)add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!queueCmd)gridSend('ready',{ready:!my?.[1]})},!my?.[1],!!my?.[1])
-    if(!race.free&&race.host&&!vrHost)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':'Tutti pronti',()=>ready===N?gridSend('start',{practice:N===1}):feedback('Date il pronto prima di partire.'),ready===N)
+    if(!race.host&&!onlineMsg)note='Sei già iscritto. Parti con il gruppo.'
+    if(!race.free&&race.host)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':N+' piloti in griglia',()=>{openPark();gridGo()},true)
     if(race.proposal&&race.host)add('Ritira gara','Torna al Free Ride',()=>gridSend('withdraw',{}))
     if(race.free&&race.host)add('Scegli gara','Resta in arena',()=>{openPark();if(!park.q.choose)gridGo()})
     const inboxCount=received().length,guestCount=myGuests().filter(x=>x.guestView).length
@@ -19300,7 +19449,7 @@ function openClub(){
  // Invitation state is scoped to the current lobby. No guest data goes into the wallet.
  const galleryNames=['','Salotto','Coppe','Finestra','Garage']
  const galleryMetals=['Bronzo','Argento','Oro']
- let galleryTicket='',galleryPeer='',galleryHome=0,galleryTask=null,galleryWaiting=false,galleryAway=0
+ let galleryTicket='',galleryPeer='',pointedGuest='',galleryHome=0,galleryTask=null,galleryWaiting=false,galleryAway=0
  const invitations=()=>race?.visits||[]
  const activeTicket=()=>invitations().find(v=>v.ticket===galleryTicket)
  const myGuests=()=>invitations().filter(v=>v.mine)
@@ -19308,7 +19457,7 @@ function openClub(){
  const visitPage=()=>view.startsWith('visit')
  const knownHomes=()=>ordered.filter(g=>houseLevel(g.num)>=2)
  function clearInvitations(){
-  galleryTicket=galleryPeer='';galleryHome=galleryAway=0;galleryTask=null;galleryWaiting=false
+  galleryTicket=galleryPeer=pointedGuest='';galleryHome=galleryAway=0;galleryTask=null;galleryWaiting=false
  }
  function exhibition(n){
   const inv=inventory(n),h=estate(n)
@@ -19335,6 +19484,7 @@ function openClub(){
    else show('visitExit')
    return
   }
+  if(view==='visitSelect')pointedGuest=''
   const route={visitExit:'visitHouse',visitManage:'visitSent',visitOffer:'visitInbox',visitPick:'visitSelect',visitConfirm:'visitPick',
    visitInbox:'visitHub',visitSent:'visitHub',visitSelect:'visitHub',visitHub:'lobby'}
   show(route[view]||'lobby')
@@ -19395,13 +19545,13 @@ function openClub(){
   if(view==='visitHub'){
    subtitle='Invita un pilota della stanza o accetta un invito.'
    add('Inviti ricevuti',inbox.length?inbox.length+' da aprire':'Nessuno',()=>show('visitInbox'),!!inbox.length)
-   add('Invita a casa',mine.length+' disponibili',()=>show('visitSelect'),!inbox.length)
+   add('Invita a casa',mine.length+' disponibili',()=>{pointedGuest='';show('visitSelect')},!inbox.length)
    if(outbox.length)add('I miei ospiti',outbox.filter(x=>x.guestView).length+' in casa',()=>show('visitSent'))
    add('Torna alla lobby','Stanza '+race.code,()=>show('lobby'))
    if(!note)note='Le visite durano al massimo 30 minuti e terminano con la partenza o lasciando la stanza.'
   }else if(view==='visitSelect'){
-   title='Scegli una casa';subtitle=mine.length?'Gli amici vedranno solo gli oggetti esposti.':'Dal rifugio, costruisci almeno la casa piccola in Case e terreni.'
-   if(mine.length)paginate(mine,5,g=>add(stageTitle(g.num),STEPS50[houseLevel(g.num)],()=>{galleryHome=g.num;show('visitPick')}))
+   title=pointedGuest?'Invita '+pointedGuest:'Scegli una casa';subtitle=mine.length?'Gli amici vedranno solo gli oggetti esposti.':'Dal rifugio, costruisci almeno la casa piccola in Case e terreni.'
+   if(mine.length)paginate(mine,5,g=>add(stageTitle(g.num),STEPS50[houseLevel(g.num)],()=>{galleryHome=g.num;if(pointedGuest){galleryPeer=pointedGuest;pointedGuest='';show('visitConfirm')}else show('visitPick')}))
    back()
   }else if(view==='visitPick'){
    title='Chi inviti?';subtitle=guests.length?stageTitle(galleryHome):'Comunica il codice '+race.code+' ai tuoi amici e attendi che entrino.'
@@ -19471,12 +19621,12 @@ function openClub(){
   show('home')
  }
  async function live(action,params={}){
-  if(sending){if(['ready','start','propose','withdraw'].includes(action))queueCmd=[action,params];return}
+  if(sending){if(['start','propose','withdraw'].includes(action))queueCmd=[action,params];return}
   const serial=requestSerial,then=Date.now(),prev=race
   sending=true
   try{
-   if(action==='ready'&&params.ready||action==='create'){
-    const n=action==='create'?params.track:race.track
+   if(action==='create'){
+    const n=params.track
     if(!ready50(n)){
      const o=arrival50.watch(n)
      o.lobby=true;o.title=indexByNum(n).name.split(' · ').pop()
@@ -19485,7 +19635,7 @@ function openClub(){
    }
    let sent=Date.now()
    if(serial!==requestSerial)return
-   const a=await villageAPI(action,{protocol:2,handling:1,arena:1,revision:prev?.revision,...params,...prev?{code:prev.code}:{}})
+   const a=await villageAPI(action,{protocol:2,handling:1,arena:1,grid:1,revision:prev?.revision,...params,...prev?{code:prev.code}:{}})
    if(serial!==requestSerial){if(a?.code&&!prev)villageAPI('leave',{code:a.code}).catch(()=>{});return}
    sending=false
    if(action==='list'){rooms=a.list;return show('rooms')}
@@ -19493,7 +19643,7 @@ function openClub(){
    onlineMsg='';networkAge=Date.now()
    if(!prev){
     cupStore();parkBonus=0;racePhase='lobby';liveBoard=false;roomResult=null;chosenAlone()
-    need50(a.track).catch(()=>feedback('Caricamento non riuscito. Riprova con Pronto.'))
+    need50(a.track).catch(()=>feedback('Riprovo a caricare la pista al via.'))
     villageAPI('map',{track:a.track}).then(applyMap).catch(()=>{})
    }
    if(!prev&&a.seed!=null)preparePark()
@@ -19502,7 +19652,7 @@ function openClub(){
    if(a.start&&racePhase==='lobby'){
     racePhase='count';blink=Math.ceil((a.start-a.now)/1000);liveBoard=false;show('lobby');if(!parkRide&&park)openPark()
    }
-   if(!a.start&&action==='start'){onlineMsg='Controlla i pronti e riprova.';if(parkRide)sayPark('CONTROLLA I PRONTI')}
+   if(!a.start&&action==='start'){onlineMsg='Il gruppo è cambiato. Riprova.';if(parkRide)sayPark('GRUPPO CAMBIATO')}
    const own=a.roster[a.rank-1]
    if(!activeRun||(own?.[4]??0)===activeRun.index)receivePeers(a.close,Date.now()-sent)
    else runners.clear()
@@ -19513,7 +19663,7 @@ function openClub(){
   }catch(e){
    if(serial!==requestSerial)return
    sending=false;onlineMsg=netError(e)
-   if(park&&['ready','start','propose','withdraw'].includes(action)){park.q.pending='';park.q.autoHost=null;sayPark('RIPROVA')}
+   if(park&&['start','propose','withdraw'].includes(action)){park.q.pending='';park.q.autoHost=null;sayPark('RIPROVA')}
    if(action!=='sync')galleryWaiting=false
    if(visitPage()&&[403,404,409].includes(e.status)&&['sync','visitView','acceptVisit'].includes(action)){galleryWaiting=false;show('visitHub',0,onlineMsg)}
    if(!prev)feedback(onlineMsg)
@@ -19788,7 +19938,7 @@ function openClub(){
  function openPark(){
   if(parkRide||!race||!['lobby','count'].includes(racePhase)||isBusy)return
   preparePark()
-  park.back=Object.fromEntries(plazaKeys.map(k=>[k,s[k]]));parkRide=true;park.q.last=0;park.q.blocked=true
+  park.back=Object.fromEntries(plazaKeys.map(k=>[k,s[k]]));parkRide=true;park.triggerMask=3;park.q.last=0;park.q.blocked=true
   park.map.world.add(rig);vrCurtain.visible=false;rig.visible=cockpit.visible=true
   Object.assign(s,{glider:null,fall:null,air:null,resp:0,nosTime:0,turn:0,fork:0,wheel:0,v:0})
   park.q.v=0;kit50(s,pilot());signal()
@@ -19798,7 +19948,7 @@ function openClub(){
  }
  function parkDetach(){
   if(!parkRide)return
-  parkRide=false;park.q.autoHost=null;park.q.choose=0;armed=false;scene.add(rig);parkBar.hidden=true;actions.hidden=true
+  park.pointer?.hide();parkRide=false;park.q.autoHost=null;park.q.choose=0;armed=false;scene.add(rig);parkBar.hidden=true;actions.hidden=true
   Object.assign(s,park.back);park.q.v=0;park.q.loan=false;park.q.gesture=0;park.q.lap=0;park.q.target=0
   signal();snap=dirty=true;nextSync=0;view='lobby'
  }
@@ -19810,16 +19960,17 @@ function openClub(){
  }
  function disposePark(){
   stopPark()
-  park?.map.dispose();park=null;queueCmd=null;parkBar.hidden=true;actions.hidden=true
+  park?.pointer?.dispose();park?.map.dispose();park=null;queueCmd=null;parkBar.hidden=true;actions.hidden=true
  }
  function sayPark(msg,duration=2100){park.q.notice=msg;park.q.until=performance.now()+duration}
- function stunt(){
+ function stunt(forceLoan=false){
   const q=park.q
-  if(q.loan||Math.hypot(q.x-56,q.z-80)<15){
+  if(forceLoan||q.loan||Math.hypot(q.x-56,q.z-80)<15){
    q.loan=!q.loan
-   if(q.loan){s.kit='moto';s.topKmh=cash().cap?55:110;s.power50=1.69}
+   if(q.loan&&cash().vehicle==='moto'){s.kit='serie';s.topKmh=55;s.power50=1}
+   else if(q.loan){s.kit='moto';s.topKmh=cash().cap?55:110;s.power50=1.69}
    else kit50(s,pilot())
-   signal();ding(430);sayPark(q.loan?'MOTO IN PROVA':'MEZZO PERSONALE');return
+   signal();ding(430);sayPark(q.loan?s.kit==='moto'?'MOTO IN PROVA':'BICI IN PROVA':'MEZZO PERSONALE');return
   }
   if(Math.hypot(q.x+53,q.z-80)<14&&racePhase==='lobby'){stopPark();show('visitHub');return}
   q.wave=performance.now()+1650;ding(570);sayPark('DAMMI IL CINQUE!')
@@ -19944,11 +20095,10 @@ function openClub(){
   if(blink&&blink!==q.tick){q.tick=blink;ding(blink<4?800:430);rideVR.feedback(.35,60)}
   const N=race.roster.length,sub=received().length?'INVITO · '+(vr?'Y':'P'):vr?'Y  ·  STANZA':'P  ·  STANZA'
   const context=Math.hypot(q.x-56,q.z-80)<15||q.loan?'B  ·  '+(q.loan?'FINE PROVA':'PROVA MOTO'):Math.hypot(q.x+53,q.z-80)<14?'B  ·  VISITE':null
-  const ready=race.roster.filter(v=>v[1]).length
   const g=gridState(),grid=gridDraw(vr,g,now,blink)
   q.hint=blink?'VIA TRA '+blink:q.pending?q.pending:onlineMsg?'CONNESSIONE':q.until>now?q.notice:context||(vr?grid.tip:sub)
   parkBar.hidden=vr
-  const msg=['#'+race.code,zoneName(race),N+'/100',race.free?'Free Ride':g.label+' · '+ready+' pronti',Math.round(q.v*3.6)+' km/h',q.hint].join('   ·   ')
+  const msg=['#'+race.code,zoneName(race),N+'/100',race.free?'Free Ride':g.label+' · '+N+' in gara',Math.round(q.v*3.6)+' km/h',q.hint].join('   ·   ')
   if(parkBar.textContent!==msg)parkBar.textContent=msg
   s.v=q.v;s.turn=q.turn
   rig.position.set(q.x,q.y+1.48,q.z);rig.rotation.set(0,q.yaw,0,'YXZ')
@@ -19961,13 +20111,15 @@ function openClub(){
   if(info?.length===0)info=null
   if(!info&&blink&&blink<=5)info=['VIA TRA '+blink,stageTitle(race.track)]
   if(info&&!playing&&!blink&&info[0]!=='Tracking')info=['Afferra il manubrio','Tieni i due Grip per guidare']
+  if(!blink&&q.potUntil>now)info=[race.free?'FREE RIDE':N===1?'ALLENAMENTO':race.pot.toLocaleString('it-IT')+' MONETE',race.free||N===1?'Senza premi':N+' piloti in gara']
   audioVR.update(t,dt)
-  map.render(t*.001,q,near,{count:N,free:race.free,pot:race.pot,blink,ready,code:race.code,grid},info)
+  if(vr&&xf&&!blink&&racePhase==='lobby')pointPlaza(t,xf,near,grid)
+  else park.pointer?.hide()
+  map.render(t*.001,q,near,{count:N,free:race.free,pot:race.pot,blink,code:race.code,grid},info)
  }
 
 
- // A single command shared by Touch, desktop and touch screens. The server
- // accepts votes only for the course the rider saw when pressing the button.
+ // The host chooses the start. Membership is enough for all other riders.
  const actions=document.createElement('div')
  actions.id='gridActions';actions.hidden=true;document.body.append(actions)
  function addAction(id,title,fn){
@@ -19980,16 +20132,12 @@ function openClub(){
  const undoGrid=addAction('gridUndo','Annulla',()=>gridBack())
  prevTrack.textContent='−';nextTrack.textContent='+'
  function gridState(){
-  const q=park.q,n=race.roster.length,my=!!race.roster[race.rank-1]?.[1]
-  const count=race.roster.reduce((t,v)=>t+(v[1]?1:0),0)
-  const ready=count===n&&my,solo=n===1,host=race.host
+  const q=park.q,n=race.roster.length,solo=n===1,host=race.host
   const label=q.choose?stageTitle(q.choose):race.free?'Free Ride':routeName(race.route)
-  const wait=race.free&&!host
-  const action=q.pending?q.pending:q.choose?'Proponi':race.free?host?'Scegli gara':'Attendi la proposta':
-   !my?'Sono pronto':host&&ready?solo?'Avvia allenamento':'Avvia gara':host?'Attendi i piloti':'Pronto ✓'
-  const undo=q.choose?'Indietro':race.proposal&&host?'Ritira gara':my?'Annulla pronto':''
-  const detail=q.choose?'Scegli la tappa':race.free?'Free Ride':solo?'Solo · senza premi':count+'/'+n+' pronti'
-  return {my,host,count,ready,label,action,detail,solo,undo,enabled:!q.pending&&!wait&&(!my||host&&ready||race.free)}
+  const action=q.pending||(!host?'Sei in gara':race.free&&!q.choose?'Scegli gara':solo?'Avvia allenamento':'Avvia gara')
+  const undo=q.choose?'Indietro':race.proposal&&host?'Ritira gara':''
+  const detail=q.choose?'Scegli la tappa':solo?'Solo · senza premi':n+' piloti'
+  return {host,label,action,detail,solo,undo,enabled:!q.pending&&host}
  }
  function gridValid(){return !!(park&&parkRide&&race&&racePhase==='lobby'&&!race.start)}
  function changeGrid(d){
@@ -20002,7 +20150,6 @@ function openClub(){
   park.q.autoHost=null
   if(park.q.choose){park.q.choose=0;park.q.gridUntil=0;return}
   if(race.proposal&&race.host)gridSend('withdraw',{})
-  else if(gridState().my)gridSend('ready',{ready:false})
  }
  // In VR the left hand can keep holding the bar. A confirms when stopped,
  // and is still the jump button on the move. No second host vote at lights out.
@@ -20014,45 +20161,19 @@ function openClub(){
    if(!gridState().undo)return false
    gridBack();return true
   }
-  if(race.free&&!race.host)return false
+  if(!race.host)return false
   gridGo();return true
  }
- function considerStart(a){
-  const q=park.q,intent=q.autoHost
-  if(!intent||q.pending)return
-  if(!parkRide||!xr.isPresenting||!a.host||a.start||a.free||a.revision!==intent.revision||
-   a.track!==intent.track||!a.roster[a.rank-1]?.[1]||intent.solo!==(a.roster.length===1)){
-   q.autoHost=null
-   return
-  }
-  if(!a.roster.every(r=>r[1]))return
-  q.autoHost=null
-  // Leave the reply handler before sending another command.
-  queueMicrotask(()=>{
-   if(gridValid()&&park.q===q&&race===a&&!q.pending&&xr.isPresenting)gridSend('start',{practice:intent.solo})
-  })
- }
  function gridGo(){
-  if(!gridValid()||park.q.pending)return
+  if(!gridValid()||park.q.pending||!race.host)return
   const q=park.q,g=gridState()
   q.gridUntil=performance.now()+3600
-  // A host who left the field for the room menu may already have voted.
-  // This fresh press authorizes the same automatic start on return.
-  if(xr.isPresenting&&g.host&&!race.free&&g.my&&!g.ready&&!q.autoHost){
-   q.autoHost={track:race.track,solo:g.solo,revision:race.revision}
-   return
-  }
-  if(!g.enabled)return
-  if(xr.isPresenting&&g.host&&(q.choose||!race.free&&!g.my)){
-   q.autoHost={track:q.choose||race.track,solo:g.solo,revision:race.revision+(q.choose?1:0)}
-  }
   if(q.choose){
+   q.autoHost={track:q.choose,solo:g.solo,revision:race.revision+1}
    gridSend('propose',{track:q.choose,manual:!!cash().directRide})
   }else if(race.free){
    q.choose=race.track||1;q.axisLocked=true;q.repeatAt=0;ding(520)
-  }else if(!g.my||g.host&&!q.autoHost&&!g.ready){
-   gridSend('ready',{ready:true})
-  }else if(g.host&&g.ready)gridSend('start',{practice:g.solo})
+  }else gridSend('start',{practice:g.solo})
  }
  function gridAxis(axis){
   if(!gridValid()||!park.q.choose)return
@@ -20066,7 +20187,7 @@ function openClub(){
  async function gridSend(action,params){
   if(!park||!race||park.q.pending||racePhase!=='lobby')return
   const q=park.q,rev=race.revision,n=params.track||race.track
-  const need=action==='propose'||action==='ready'&&params.ready
+  const need=action==='propose'||action==='start'
   q.pending=need&&!ready50(n)?'Preparo la pista…':'Invio…'
   q.gridUntil=performance.now()+4500
   try{
@@ -20083,11 +20204,17 @@ function openClub(){
  function gridReply(prev,a,action){
   if(!park)return
   const q=park.q
-  if(['ready','start','propose','withdraw'].includes(action)){
+  if(['start','propose','withdraw'].includes(action)){
    q.pending='';q.gridUntil=performance.now()+4200
   }
   if(a.start||!a.free||!a.host)q.choose=0
-  considerStart(a)
+  if(action==='propose'){
+   const intent=q.autoHost
+   q.autoHost=null
+   if(intent&&a.proposal&&a.host&&!a.start&&a.revision===intent.revision&&a.track===intent.track&&intent.solo===(a.roster.length===1)){
+    queueMicrotask(()=>{if(gridValid()&&park.q===q&&race===a&&!q.pending)gridSend('start',{practice:intent.solo})})
+   }
+  }
   const changed=prev&&a.revision!==prev.revision
   if(changed){
    q.gridUntil=performance.now()+6500
@@ -20097,14 +20224,10 @@ function openClub(){
     need50(a.track).catch(()=>{})
    }
   }
-  if(!a.start&&prev&&a.host&&!a.free&&a.roster.every(p=>p[1])&&(!prev.roster.every(p=>p[1])||!prev.host)){
-   q.gridUntil=performance.now()+5000
-   if(parkRide){ding(880);rideVR.feedback(.24,80)}
-  }
  }
  function gridDraw(vr,g,now,blink){
   const q=park.q,off=!!blink||racePhase!=='lobby'
-  actions.hidden=vr||off
+  actions.hidden=vr||off||!g.host
   if(!vr&&!off){
    const label=g.action+'  ·  '+(q.choose?g.label:race.free?'Free Ride':g.detail)
    if(label!==launchButton.textContent){
@@ -20128,28 +20251,111 @@ function openClub(){
      if(size&&bytes<size)sub='Carico la pista   '+Math.floor(100*bytes/size)+'%'
     }
    }else if(q.choose){
-    sub=g.solo?'◀  Cambia  ▶      A   Allenati':'◀  Cambia  ▶      A   Proponi gara'
-    tip='A  ·  CONFERMA'
-   }else if(race.free){
-    if(g.host){sub='A    Scegli la pista';tip='A  ·  SCEGLI GARA'}
-    else {sub='Attendi la proposta';tip='FREE RIDE'}
-   }else if(!g.my){
-    sub=g.host?(g.solo?'A    Allenati da solo':'A    Avvia quando tutti sono pronti'):'A    Sono pronto'
-    tip=g.host?'A  ·  AVVIA':'A  ·  PRONTO'
-   }else if(g.host&&g.ready&&!q.autoHost){
-    sub=g.solo?'A    Allenati da solo':'A    Avvia gara'
+    sub=g.solo?'A   Allenati':'A   Avvia gara'
     tip='A  ·  AVVIA'
+   }else if(!g.host){
+    sub='Parti con il gruppo'
+    tip=race.free?'FREE RIDE':'VIA AUTOMATICO'
    }else{
-    title=g.count+' su '+race.roster.length+' pronti'
-    sub=q.autoHost?'Partenza automatica':'Sei pronto'
-    tip=title.toUpperCase()
+    sub=race.free?'A    Scegli la pista':g.solo?'A    Allenati da solo':'A    Avvia gara'
+    tip=race.free?'A  ·  SCEGLI GARA':'A  ·  AVVIA'
    }
-   if(!still&&!q.choose&&!q.pending)tip=race.free?'A  ·  SALTA':g.my?g.detail:'FERMATI PER LA GARA'
+   if(!still&&!q.choose&&!q.pending)tip='A  ·  SALTA'
   }
-  const note=vr&&!off&&(q.choose||q.pending||still&&(race.free?g.host||now<q.gridUntil:!g.my||g.host&&!q.autoHost||now<q.gridUntil))
+  const note=vr&&!off&&(q.choose||q.pending||still&&(g.host||!race.free&&now<q.gridUntil))
   return {tip,sub,note,title,course:g.label}
  }
 
+
+ // Lightweight analytic targets for the instanced riders and plaza props.
+ // Use the physical ray, not the orientation of the steering bar.
+ function pointPlaza(t,frame,peers,grid){
+  const area=park,q=area.q,beam=area.pointer??=beamVR50(area.map.world)
+  const space=xr.getReferenceSpace(),viewer=frame.getViewerPose(space)
+  if(!viewer||!rideVR.physical()){beam.hide();return}
+  const head=V().copy(viewer.transform.position).applyQuaternion(rig.quaternion).add(rig.position)
+  const banner=V(1.94,1.02,-4.68).applyQuaternion(rig.quaternion).add(rig.position)
+  const panelRot=rig.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(.21,-.38,0,'YXZ')))
+  const prize=race.roster.length===1?'Allenamento senza premi':race.free?'Free Ride senza premi':race.pot.toLocaleString('it-IT')+' monete'
+  const focusPrize=()=>{q.potUntil=performance.now()+2800;ding(810)}
+  const go=race.host?gridGo:()=>sayPark('SEI IN GARA')
+  const description=race.host?gridState().action:'Parti con il gruppo'
+  function target(ray){
+   // Ticket has priority over distant scenery, with wide zones for + and −.
+   if(grid.note&&race.host&&!q.pending){
+    const inverse=panelRot.clone().invert()
+    const o=ray.origin.clone().sub(banner).applyQuaternion(inverse),d=ray.direction.clone().applyQuaternion(inverse)
+    if(d.z<-.01&&o.z>0){
+     const u=-o.z/d.z,x=o.x+d.x*u,y=o.y+d.y*u
+     if(Math.abs(x)<1.44&&Math.abs(y)<.44){
+      const step=q.choose&&Math.abs(x)>.75?Math.sign(x):0
+      return {key:'board'+step,label:step?step<0?'Tappa precedente':'Tappa successiva':description,
+       run:step?()=>changeGrid(step):gridGo,v:V(step?step*1.01:cl(x,-.61,.61),step?0:cl(y,-.235,.235),0).applyQuaternion(panelRot).add(banner)}
+     }
+    }
+   }
+   let pick=null,best=Infinity
+   function zone(key,label,x,y,z,radius,run,player=false){
+    const v=V(x,y,z),range=v.distanceTo(ray.origin)
+    if(range<.72)return
+    const radiusAt=Math.max(radius,range*(player?.038:.048))*(beam.hot===key?1.18:1)
+    const p=ray.closestPointToPoint(v,V()),depth=p.distanceTo(ray.origin)
+    if(depth<.42)return
+    const error=v.distanceTo(p)/radiusAt
+    if(error>1)return
+    const score=error+Math.min(range/130,.34)-(beam.hot===key?.11:0)
+    if(score>=best)return
+    best=score;pick={key,label,run,v:p.lerp(v,.32)}
+   }
+   for(const p of peers)if(p.d>=1.12&&p.d<48){
+    const invite=()=>{
+     if(!race.roster.some(r=>r[0]===p.name)){sayPark('PILOTA USCITO');return}
+     stopPark()
+     const sent=myGuests().find(g=>g.peer===p.name)
+     if(sent){chooseInvite(sent);return}
+     const available=knownHomes()
+     galleryPeer=p.name;pointedGuest=''
+     if(available.length===1){galleryHome=available[0].num;show('visitConfirm')}
+     else{pointedGuest=p.name;show('visitSelect')}
+    }
+    zone('p'+p.name,'Invita '+p.name,p.x,p.y+1.18,p.z,1.04,invite,true)
+    zone('p'+p.name,'Invita '+p.name,p.x,p.y+2.42,p.z,.66,invite,true)
+   }
+   zone('bottle',prize,0,30,0,10.2,focusPrize)
+   zone('prize',prize,0,15,0,7.3,focusPrize)
+   zone('gate',description,0,10,-106,10,go)
+   if(!grid.note)zone('board',description,17.5,3.8,52,5.75,go)
+   if(!q.choose){
+    zone('motor',q.loan?'Riprendi la bici':cash().vehicle==='moto'?'Prova la bici':'Prova la moto',56,3.6,72,8,()=>stunt(true))
+    zone('house','Casa e visite',-53,3.6,72,8,()=>{
+     const list=knownHomes();stopPark()
+     town=list.length===1?list[0].num:0;modeRoom='lounge';interiorCam=0
+     show('parkHouse')
+    })
+   }
+   return pick
+  }
+  let best=null,rank=-1,mask=0
+  for(const [i,h] of rideVR.hands.entries()){
+   const input=h.source,pressed=h.brake>.6
+   if(pressed)mask|=1<<i
+   if(h.held||h.squeeze||!h.valid||!input?.targetRaySpace)continue
+   const pose=frame.getPose(input.targetRaySpace,space)
+   if(!pose)continue
+   const ray=rayVR50(pose.transform,rig),hit=target(ray)
+   const score=(pressed?100:0)+(hit?20:0)+(i===(area.aimHand??1)?2:0)
+   if(score>rank){rank=score;best={hit,ray,input,i,pressed}}
+  }
+  const was=area.triggerMask??3;area.triggerMask=mask
+  if(!best){beam.hide();return}
+  const {hit,ray,input,i,pressed}=best
+  if(hit?.key?.startsWith('board'))grid.hot=hit.key
+  area.aimHand=i;beam.point(t,ray,hit,input,head)
+  if(hit&&pressed&&!(was&(1<<i))&&!q.pending){
+   // Finish drawing this scene before an invitation or a home opens a menu.
+   queueMicrotask(()=>{if(park===area&&gridValid())hit.run()})
+  }
+ }
 
  function homes(){communityHomes()}
  function active(){return !parkRide&&!playing&&!drone&&!lensMode&&!(xr.isPresenting&&armed)}
@@ -20169,6 +20375,7 @@ function openClub(){
   return true
  }
  function rideNotice(){
+  if(xr.isPresenting&&playing&&rideVR.physical()&&!rideVR.hands.some(h=>h.held)&&!parkRide)return 'RIPRENDI I GRIP'
   if(parkRide)return park.q.hint||'ARENA'
   if(s.directRide&&s.fall)return 'RIENTRO…'
   if(playing&&needsHelp())return xr.isPresenting?'X  ·  RIENTRA':touch?'RIENTRA':'R  ·  RIENTRA'
