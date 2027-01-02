@@ -15,13 +15,15 @@ Queste otto regole valgono per ogni tappa nuova o rifatta. La priorità va alle 
 
 Per una sessione libera apri **Multiplayer**, poi **Free Ride**. Crea un'arena pubblica o scegli **Solo con codice** per tenerla fuori dall'elenco. Chi conosce il codice a sei cifre può entrare. Per raggiungere un amico usa **Entra con codice** o cerca la sua stanza in **Trova partita**. Il paesaggio cambia con la creazione della stanza. Rientrando con lo stesso codice ritrovi il terreno di quel gruppo.
 
-Su Quest stringi i due Grip e premi A. Premi A in marcia per saltare, B per salutare, X per tornare alla griglia e Y per tornare nella stanza. Vicino all'officina B ti fa provare la moto. Premilo ancora per restituirla. Sul monitor usa WASD, Spazio, B, R e P. Apri **Come si gioca** per vedere il miglior tempo del giro fra gli anelli. Le pedane circolari lanciano la bici in aria.
+Su Quest metti le mani davanti a te e stringi i due Grip per impugnare il manubrio. In marcia premi A per saltare, B per salutare, X per tornare alla griglia e Y per tornare nella stanza. Vicino all'officina B ti fa provare la moto. Premilo ancora per restituirla. Sul monitor usa WASD, Spazio, B, R e P. Apri **Come si gioca** per vedere il miglior tempo del giro fra gli anelli. Le pedane circolari lanciano la bici in aria.
 
 ### Partire in sella
 
-Su Quest premi lo stick destro come un pulsante (R3). In una stanza di gara dai così il pronto. Quando tutti sono pronti, l'organizzatore preme di nuovo R3 per far partire il conto alla rovescia. In griglia afferra il manubrio con i due Grip e premi A.
+**Gara già scelta su Quest.** Fermatevi e premete **A una volta a testa**. Quando tutti sono pronti, il conto alla rovescia parte da solo. Da solo, A avvia un allenamento senza premi.
 
-In Free Ride l'organizzatore preme R3, sposta lo stick destro a sinistra o destra per scegliere una tappa e lo preme di nuovo per proporla. La proposta vale anche come pronto dell'organizzatore. Gli altri premono R3 per accettare. Premendo lo stick sinistro (L3) puoi annullare il pronto oppure, se sei l'organizzatore, ritirare la proposta e tornare al Free Ride con lo stesso gruppo.
+**Free Ride su Quest.** Da fermo, l'organizzatore preme **A**, inclina lo stick destro a sinistra o a destra per scorrere le tappe e conferma con **A**. Gli amici si fermano e premono **A** per accettare. Prima del conto alla rovescia usa B da fermo per annullare la scelta o il pronto. Se hai proposto tu la gara, B la ritira.
+
+Puoi riposare le mani mentre aspetti da fermo. Tieni i due Grip al via e accelera con il grilletto destro. Se avevi già premuto il gas, rilascialo e premilo di nuovo.
 
 Su schermo usa il pulsante in alto oppure Invio. Scegli la tappa con Q ed E e annulla con Backspace. Il menu con P o Y resta disponibile.
 

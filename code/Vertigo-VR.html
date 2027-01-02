@@ -12868,7 +12868,8 @@ const rideVR=(()=>{
   if(by&&!Y&&!playing&&cabin50.waiting){cabin50.stopped();return}
   if(playing&&by&&!Y){halt();return}
   if(!cabin50?.cruising&&summitVR.active)summitVR.taxi.input(dt,bb&&!B&&!lock&&!bx&&!br&&!bl&&returnTime<=0,mode,hands,anchor)
-  if(mode&&!playing&&a.squeeze&&b.squeeze&&(!a.gripDown||!b.gripDown)&&(!calibrated||(!a.held&&!b.held)))calibrate(t)
+  const parked=cabin50?.cruising&&!cabin50.park.q.air&&cabin50.park.q.v<=.45
+  if(mode&&(!playing||parked)&&a.squeeze&&b.squeeze&&(!a.gripDown||!b.gripDown)&&(!calibrated||(!a.held&&!b.held)))calibrate(t)
   if(mode){
    for(let j=0;j<2;j++){
     const h=hands[j]
@@ -12893,7 +12894,7 @@ const rideVR=(()=>{
    angle+=(cl(-twist-.08*lean,-.53,.53)-angle)*(1-Math.exp(-dt*17))
    if(playing){
     released=count?0:released+dt
-    if(released>.44){halt();status('Riprendi il manubrio',t)}
+    if(released>.44&&!parked){halt();status('Riprendi il manubrio',t)}
    }
   }else{
    const axis=lp.axes[2]||0
@@ -12913,15 +12914,17 @@ const rideVR=(()=>{
    else throttle+=(drive-throttle)*(-Math.expm1(-dt*(drive>throttle?8:22)))
    if(drive===0)throttle=0
   }
-  if(!playing&&ba&&!A&&!lock&&(!mode||calibrated&&a.held&&b.held)){
+  const parkVR=cabin50?.cruising,quick=parkVR||cabin50?.onGrid
+  const pressAction=parkVR&&!lock&&!by&&!bx&&!br&&((ba&&!A&&cabin50.parkAction(false))||(bb&&!B&&cabin50.parkAction(true)))
+  if(!playing&&(!mode||calibrated&&a.held&&b.held)&&(quick?!ba&&!bb&&!by&&!bx&&!br&&!lock:ba&&!A&&!lock)){
    switchPlay(true);vrFrames=0;vrSince=t;released=0;nextInfo=0
-   if(!s.time&&s.e===baseRift)control.secret=true
+   if(!parkVR&&!s.time&&s.e===baseRift)control.secret=true
   }else if(playing&&bx&&!X){
    returnToTrack()
   }else if(playing&&!lock&&!bx&&returnTime<=0){
-   if(ba&&!A)control.jump=true
+   if(ba&&!A&&!pressAction)control.jump=true
    if(!cabin50?.cruising&&br&&!R){if(bb)control.suit=true;else control.nos=true}
-   if(bb&&!B&&!br)control.trick=Math.abs(rp.axes[2])>.65?'360°':y<-.6?'Superman':y>.6?'No Hands':'Backflip'
+   if(bb&&!B&&!br&&!pressAction)control.trick=Math.abs(rp.axes[2])>.65?'360°':y<-.6?'Superman':y>.6?'No Hands':'Backflip'
    if(!cabin50?.cruising&&bl&&!L){if(bb)control.trick='Tailwhip';else if(lp.axes[3]>.65&&!s.roam)control.detach=true;else control.secret=true}
   }
   A=ba;B=bb;X=bx;Y=by;L=bl;R=br
@@ -12954,6 +12957,7 @@ const rideVR=(()=>{
   if(!xr.isPresenting)return []
   if(loss)return ['Tracking','Attiva i Touch']
   if(playing)return []
+  if(cabin50?.onGrid)return ['Afferra il manubrio','Tieni entrambi i Grip']
   if(t<nextInfo)return ['Grip',action]
   if(physical()&&(!calibrated||!hands.every(h=>h.held)))return ['Grip L + R','Afferra con entrambe le mani']
   return [s.time||summitVR.started?'Pausa':'Pronto',(s.time||summitVR.started?'A riprendi':summitVR.active?'A apri le porte':'A parti')+(vrHz?' · '+vrHz+' fps':'')]
@@ -17531,6 +17535,7 @@ vec3 veniceLustre(VSurface s,vec3 E,vec3 L,vec3 p,vec3 localPos,float room,float
  }
  const keep=new Set([bank,rig,solar,hemi,rivalCrown,vrCurtain,...bots.map(b=>b.model.rider),...cupGates.filter(g=>g.e.cento).map(g=>g.gate)])
  const chosen=scene.children.filter(g=>keep.has(g)||g.userData.centKeep)
+ if(!chosen.includes(rig))chosen.push(rig)
  function render(e,d,t){
   sync(e.cento,d,t)
   const list=scene.children,old=scene.background,oldFog=scene.fog.density
@@ -17892,12 +17897,12 @@ function buildPlaza(seed){
  function render(t,q,peers,status,info){
   sky.position.copy(rig.position)
   const {count,pot,free,blink,ready,code,grid}=status
-  instruction.set(blink?'Preparati':xr.isPresenting?grid.tip:'Invio  ·  Gara',xr.isPresenting?'Premi lo stick destro   /   Y menu':'Q E cambia tappa  /  P menu')
+  instruction.set(blink?'Preparati':xr.isPresenting?grid.tip:'Invio  ·  Gara',xr.isPresenting?'Fermati per la gara':'Q E cambia tappa  /  P menu')
   ticket.n.visible=!!grid.note&&!blink
   instruction.n.visible=!ticket.n.visible
   if(ticket.n.visible){
-   ticket.n.position.set(1.39,1.19,-3.95).applyQuaternion(rig.quaternion).add(rig.position)
-   ticket.n.rotation.copy(rig.rotation);ticket.n.rotateY(-.33);ticket.n.rotateX(.25)
+   ticket.n.position.set(1.05,1.02,-4.18).applyQuaternion(rig.quaternion).add(rig.position)
+   ticket.n.rotation.copy(rig.rotation);ticket.n.rotateY(-.22);ticket.n.rotateX(.21)
    ticket.set(grid.title,grid.sub,'#83ffce')
   }
   lights.count=0
@@ -17908,7 +17913,7 @@ function buildPlaza(seed){
   lights.instanceMatrix.needsUpdate=true
   const prize=free?'FREE RIDE':count===1?'ALLENAMENTO':pot.toLocaleString('it-IT')+'  MONETE'
   banner.set(blink?'VIA TRA '+blink+' s':prize,count+' / 100  ·  '+(free?'ARENA '+code:ready+' PRONTI')+'   /   '+names[mode],blink?'#ff8b49':'#ffdc76')
-  gateSign.set(blink?'AI POSTI   '+blink:free?'FREE RIDE':'GRIGLIA DI PARTENZA',free?'Stanza   '+code:grid.title)
+  gateSign.set(blink?'AI POSTI   '+blink:free?'FREE RIDE':'GRIGLIA DI PARTENZA',free?'Stanza   '+code:grid.course)
   gateFX.visible=blink>0;gateFX.material.opacity=.32+.27*sin(t*9)
   banner.n.rotation.y=Math.atan2(q.x,q.z)
   const dist=Math.hypot(q.x,q.z),density=cl(1-(dist-18)/66,.28,1)
@@ -18507,7 +18512,8 @@ function openClub(){
  }
  const nextNum=()=>activeRun&&plan(activeRun.id).ids[activeRun.index]
  function feedback(d){notes=d;memo='';refresh()}
- function prepare(t,save=null,playNow=false,vrGate=true){
+ let onGrid=false
+ function prepare(t,save=null,playNow=false,vrGate=true,fromPark=false){
   if(isBusy)return
   let w=cash()
   if(!race&&!save&&w.saved?.index>0&&t.ids.length>1&&!confirm){
@@ -18520,7 +18526,12 @@ function openClub(){
    isBusy=false;confirm=null
    initRun(t,save);startEdge(indexByNum(n),!race&&!save&&(t.idx===0||t.idx===1||t.idx===11))
    view='home';page=0;notes='';memo=''
-   if(xr.isPresenting&&vrGate){armed=true;rideVR.reset();vrStandby();snap=dirty=true}
+   if(xr.isPresenting&&vrGate){
+    onGrid=!!(fromPark&&startedInVR&&race&&racePhase==='race')
+    armed=true
+    if(!onGrid)rideVR.reset()
+    vrStandby();snap=dirty=true
+   }
    else if(playNow&&!startedInVR){switchPlay(true);if(s.e===baseRift)control.secret=true}
    else switchPlay(false)
    prefetch()
@@ -18719,8 +18730,8 @@ function openClub(){
     title=v.title;subtitle=v.subtitle;note=v.note;insideView=v.inside
    }else if(view==='parkHelp'&&park&&racePhase==='lobby'){
     title='Arena   /   '+zoneName(race)
-    subtitle=xr.isPresenting?'A salta · B saluta · X rientra · Y stanza':'W accelera · S frena · A e D sterzano · P stanza'
-    note=race.free?'L’organizzatore può scegliere una tappa in sella. In VR premi lo stick destro, sullo schermo usa Invio.':'1.000 monete a pilota. Podio 50 / 30 / 20%. In due 60 / 40%.'
+    subtitle=xr.isPresenting?'Da fermo A conferma · In corsa A salta':'W accelera · S frena · A e D sterzano · P stanza'
+    note=xr.isPresenting?(race.free?(race.host?'Premi A, scegli con lo stick destro e conferma con A.':'Quando vedi la gara, fermati e premi A.'):'Premete A una volta a testa. La gara parte quando siete tutti pronti.'):race.free?'In sella premi Invio per scegliere la tappa.':'1.000 monete a pilota. Podio 50 / 30 / 20%. In due 60 / 40%.'
     const lap=park.q.best
     const laps=[...park.peers.values(),{name:'Tu',best:lap}].filter(p=>p.best).sort((a,b)=>a.best-b.best)
     add('Giro lampo',lap?(lap/1000).toFixed(2)+' s':'12 anelli, segui l’oro',openPark,true)
@@ -18740,7 +18751,7 @@ function openClub(){
    }else if(racePhase==='count'){
     title='Via tra '+Math.max(blink,0)+' s'
     subtitle=steering(race.manual)+' · '+stageTitle(race.track)
-    note=xr.isPresenting?'Alla partenza, afferra il manubrio e premi A.':'Preparati. Tieni premuto W per accelerare.'
+    note=xr.isPresenting?'Tieni i due Grip e lascia il gas fino al via.':'Preparati. Tieni premuto W per accelerare.'
     leave()
    }else if(racePhase==='lobby'){
     const ready=race.roster.filter(a=>a[1]).length
@@ -18751,8 +18762,10 @@ function openClub(){
      add('Come si gioca','Salti, moto e premi',()=>show('parkHelp'))
      if(!race.free)note=onlineMsg||('T'+race.track+' · '+routeName(race.route)+' · '+steering(race.manual))
     }
-    if(!race.free)add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!queueCmd)gridSend('ready',{ready:!my?.[1]})},!my?.[1],!!my?.[1])
-    if(!race.free&&race.host)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':'Tutti pronti',()=>ready===N?gridSend('start',{practice:N===1}):feedback('Date il pronto prima di partire.'),ready===N)
+    const vrHost=xr.isPresenting&&park&&race.host
+    if(vrHost&&!race.free)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':ready===N?'Tutti pronti':'Appena tutti pronti',()=>{openPark();gridGo()},true)
+    if(!race.free&&!vrHost)add(my?.[1]?'Pronto ✓':'Sono pronto',ready+' / '+N,()=>{if(!queueCmd)gridSend('ready',{ready:!my?.[1]})},!my?.[1],!!my?.[1])
+    if(!race.free&&race.host&&!vrHost)add(N===1?'Avvia allenamento':'Avvia la gara',N===1?'Solo · senza premi':'Tutti pronti',()=>ready===N?gridSend('start',{practice:N===1}):feedback('Date il pronto prima di partire.'),ready===N)
     if(race.proposal&&race.host)add('Ritira gara','Torna al Free Ride',()=>gridSend('withdraw',{}))
     if(race.free&&race.host)add('Scegli gara','Resta in arena',()=>{openPark();if(!park.q.choose)gridGo()})
     const inboxCount=received().length,guestCount=myGuests().filter(x=>x.guestView).length
@@ -19500,7 +19513,7 @@ function openClub(){
   }catch(e){
    if(serial!==requestSerial)return
    sending=false;onlineMsg=netError(e)
-   if(park&&['ready','start','propose','withdraw'].includes(action)){park.q.pending='';sayPark('RIPROVA')}
+   if(park&&['ready','start','propose','withdraw'].includes(action)){park.q.pending='';park.q.autoHost=null;sayPark('RIPROVA')}
    if(action!=='sync')galleryWaiting=false
    if(visitPage()&&[403,404,409].includes(e.status)&&['sync','visitView','acceptVisit'].includes(action)){galleryWaiting=false;show('visitHub',0,onlineMsg)}
    if(!prev)feedback(onlineMsg)
@@ -19547,10 +19560,11 @@ function openClub(){
    const left=Math.max(0,Math.ceil((race.start-Date.now()-roomOffset)/1000))
    if(left!==blink){blink=left;refresh()}
    if(!left){
+    const fromPark=parkRide&&xr.isPresenting
     disposePark()
     racePhase='race';nextSync=0
     customPlan=racePlan(race.route)
-    prepare(customPlan,null,true,true)
+    prepare(customPlan,null,true,true,fromPark)
     s.remoteRace=true;refresh()
    }
   }
@@ -19784,7 +19798,7 @@ function openClub(){
  }
  function parkDetach(){
   if(!parkRide)return
-  parkRide=false;armed=false;scene.add(rig);parkBar.hidden=true;actions.hidden=true
+  parkRide=false;park.q.autoHost=null;park.q.choose=0;armed=false;scene.add(rig);parkBar.hidden=true;actions.hidden=true
   Object.assign(s,park.back);park.q.v=0;park.q.loan=false;park.q.gesture=0;park.q.lap=0;park.q.target=0
   signal();snap=dirty=true;nextSync=0;view='lobby'
  }
@@ -19943,10 +19957,10 @@ function openClub(){
   if(vr)cockpit.position.copy(rideVR.anchor);else cockpit.position.set(0,-.458,-.606)
   gearVR.pose(dt,vr&&rideVR.physical()?rideVR:null)
   gearVR.screenUpdate(t)
-  let info=vr&&!playing?rideVR.prepare(t):null
+  let info=vr&&!playing&&!grid.note?rideVR.prepare(t):null
   if(info?.length===0)info=null
   if(!info&&blink&&blink<=5)info=['VIA TRA '+blink,stageTitle(race.track)]
-  if(info&&!playing)info=[info[0],info[1]+'   /   Y per la stanza']
+  if(info&&!playing&&!blink&&info[0]!=='Tracking')info=['Afferra il manubrio','Tieni i due Grip per guidare']
   audioVR.update(t,dt)
   map.render(t*.001,q,near,{count:N,free:race.free,pot:race.pot,blink,ready,code:race.code,grid},info)
  }
@@ -19985,28 +19999,68 @@ function openClub(){
  }
  function gridBack(){
   if(!gridValid()||park.q.pending)return
+  park.q.autoHost=null
   if(park.q.choose){park.q.choose=0;park.q.gridUntil=0;return}
   if(race.proposal&&race.host)gridSend('withdraw',{})
   else if(gridState().my)gridSend('ready',{ready:false})
+ }
+ // In VR the left hand can keep holding the bar. A confirms when stopped,
+ // and is still the jump button on the move. No second host vote at lights out.
+ function parkAction(back){
+  if(!gridValid())return false
+  const q=park.q
+  if(!q.choose&&(q.air||q.v>.45))return false
+  if(back){
+   if(!gridState().undo)return false
+   gridBack();return true
+  }
+  if(race.free&&!race.host)return false
+  gridGo();return true
+ }
+ function considerStart(a){
+  const q=park.q,intent=q.autoHost
+  if(!intent||q.pending)return
+  if(!parkRide||!xr.isPresenting||!a.host||a.start||a.free||a.revision!==intent.revision||
+   a.track!==intent.track||!a.roster[a.rank-1]?.[1]||intent.solo!==(a.roster.length===1)){
+   q.autoHost=null
+   return
+  }
+  if(!a.roster.every(r=>r[1]))return
+  q.autoHost=null
+  // Leave the reply handler before sending another command.
+  queueMicrotask(()=>{
+   if(gridValid()&&park.q===q&&race===a&&!q.pending&&xr.isPresenting)gridSend('start',{practice:intent.solo})
+  })
  }
  function gridGo(){
   if(!gridValid()||park.q.pending)return
   const q=park.q,g=gridState()
   q.gridUntil=performance.now()+3600
+  // A host who left the field for the room menu may already have voted.
+  // This fresh press authorizes the same automatic start on return.
+  if(xr.isPresenting&&g.host&&!race.free&&g.my&&!g.ready&&!q.autoHost){
+   q.autoHost={track:race.track,solo:g.solo,revision:race.revision}
+   return
+  }
   if(!g.enabled)return
+  if(xr.isPresenting&&g.host&&(q.choose||!race.free&&!g.my)){
+   q.autoHost={track:q.choose||race.track,solo:g.solo,revision:race.revision+(q.choose?1:0)}
+  }
   if(q.choose){
    gridSend('propose',{track:q.choose,manual:!!cash().directRide})
   }else if(race.free){
-   q.choose=race.track||1;q.axisLocked=true;ding(520)
-  }else if(!g.my){
+   q.choose=race.track||1;q.axisLocked=true;q.repeatAt=0;ding(520)
+  }else if(!g.my||g.host&&!q.autoHost&&!g.ready){
    gridSend('ready',{ready:true})
   }else if(g.host&&g.ready)gridSend('start',{practice:g.solo})
  }
  function gridAxis(axis){
   if(!gridValid()||!park.q.choose)return
-  if(Math.abs(axis)<.32)park.q.axisLocked=false
-  if(!park.q.axisLocked&&Math.abs(axis)>.68){
-   park.q.axisLocked=true;changeGrid(Math.sign(axis))
+  const q=park.q,t=performance.now()
+  if(Math.abs(axis)<.32){q.axisLocked=false;q.repeatAt=0;return}
+  if(Math.abs(axis)>.68&&(!q.axisLocked||q.repeatAt&&t>=q.repeatAt)){
+   q.repeatAt=t+(q.axisLocked?148:510)
+   q.axisLocked=true;changeGrid(Math.sign(axis))
   }
  }
  async function gridSend(action,params){
@@ -20018,11 +20072,11 @@ function openClub(){
   try{
    // Keep the arena and the position heartbeat running during large downloads.
    if(need&&!ready50(n))await need50(n)
-   if(park?.q!==q||racePhase!=='lobby'||race?.revision!==rev){q.pending='';return}
+   if(park?.q!==q||racePhase!=='lobby'||race?.revision!==rev){q.pending='';q.autoHost=null;return}
    q.pending='Invio…'
    await live(action,{...params,revision:rev})
   }catch{
-   q.pending='';sayPark('RIPROVA',3300);onlineMsg='Pista non caricata. Riprova.'
+   q.pending='';q.autoHost=null;sayPark('RIPROVA',3300);onlineMsg='Pista non caricata. Riprova.'
    if(!parkRide)refresh()
   }
  }
@@ -20033,6 +20087,7 @@ function openClub(){
    q.pending='';q.gridUntil=performance.now()+4200
   }
   if(a.start||!a.free||!a.host)q.choose=0
+  considerStart(a)
   const changed=prev&&a.revision!==prev.revision
   if(changed){
    q.gridUntil=performance.now()+6500
@@ -20061,12 +20116,38 @@ function openClub(){
    undoGrid.hidden=!g.undo;undoGrid.disabled=!!q.pending
    if(undoGrid.textContent!==g.undo)undoGrid.textContent=g.undo
   }
-  let tip=g.enabled?'R3  '+g.action:g.action
-  if(q.choose)tip='R3  ·  T'+q.choose
-  const sub=q.pending?q.pending:q.choose?'◀  Stick destro  ▶    /    R3 proponi    /    L3 indietro':
-   (g.enabled?'R3  '+g.action:g.action)+(g.undo?'    /    L3  '+g.undo:'')
-  const note=vr&&!off&&(q.choose||q.pending||now<q.gridUntil||(!race.free&&q.v<.5&&!g.my))
-  return {tip,sub,note,title:g.label+(q.choose||race.free?'':g.solo?'  ·  Solo':'  ·  '+g.detail)}
+  const still=q.v<=.45&&!q.air
+  let title=g.label,sub=g.detail,tip='A  ·  SALTA'
+  if(vr&&!off){
+   if(q.pending){
+    sub=q.pending
+    if(q.pending.startsWith('Preparo')){
+     const files=(q.choose||race.track)>=28?['scenari','finiture']:['nucleo']
+     let bytes=0,size=0
+     for(const f of files){size+=assetFiles[f].size;bytes+=progress50[f]||0}
+     if(size&&bytes<size)sub='Carico la pista   '+Math.floor(100*bytes/size)+'%'
+    }
+   }else if(q.choose){
+    sub=g.solo?'◀  Cambia  ▶      A   Allenati':'◀  Cambia  ▶      A   Proponi gara'
+    tip='A  ·  CONFERMA'
+   }else if(race.free){
+    if(g.host){sub='A    Scegli la pista';tip='A  ·  SCEGLI GARA'}
+    else {sub='Attendi la proposta';tip='FREE RIDE'}
+   }else if(!g.my){
+    sub=g.host?(g.solo?'A    Allenati da solo':'A    Avvia quando tutti sono pronti'):'A    Sono pronto'
+    tip=g.host?'A  ·  AVVIA':'A  ·  PRONTO'
+   }else if(g.host&&g.ready&&!q.autoHost){
+    sub=g.solo?'A    Allenati da solo':'A    Avvia gara'
+    tip='A  ·  AVVIA'
+   }else{
+    title=g.count+' su '+race.roster.length+' pronti'
+    sub=q.autoHost?'Partenza automatica':'Sei pronto'
+    tip=title.toUpperCase()
+   }
+   if(!still&&!q.choose&&!q.pending)tip=race.free?'A  ·  SALTA':g.my?g.detail:'FERMATI PER LA GARA'
+  }
+  const note=vr&&!off&&(q.choose||q.pending||still&&(race.free?g.host||now<q.gridUntil:!g.my||g.host&&!q.autoHost||now<q.gridUntil))
+  return {tip,sub,note,title,course:g.label}
  }
 
 
@@ -20079,7 +20160,7 @@ function openClub(){
   if(!$('load').hidden)$('load').hidden=true
  }
  let lastDraw=-9999
- function stopped(){parkDetach();armed=false;refuge.reset();refresh()}
+ function stopped(){onGrid=false;parkDetach();armed=false;refuge.reset();refresh()}
  function input(code){
   if(parkRide)return parkKey(code)
   if(!active()||xr.isPresenting)return false
@@ -20096,7 +20177,7 @@ function openClub(){
   if(!lastScore||performance.now()-lastScore.at>2640)return ''
   return lastScore.coins?'+'+lastScore.coins+' monete':'Allenamento'
  }
- return {gridGo,gridBack,gridAxis,get park(){return park},get cruising(){return parkRide},updatePark,resetPark,needsHelp,recovered,netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
+ return {gridGo,gridBack,gridAxis,parkAction,get onGrid(){return onGrid&&armed&&!!race&&!playing},get park(){return park},get cruising(){return parkRide},updatePark,resetPark,needsHelp,recovered,netFrame,rivals,get session(){return race},get phase(){return racePhase},pay,advance,direct,refresh,active,draw,start,stopped,input,homes,rideNotice,prepare,show,resume,refuge,
   get activeRun(){return activeRun},get data(){return data},get done(){return finished},get busy(){return isBusy},
   get plot(){return houseGroup},get picked(){return picked},get page(){return view},get waiting(){return armed},
   armOff(){armed=false},get needsTransition(){return !!transition}}
